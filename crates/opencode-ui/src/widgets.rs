@@ -131,7 +131,7 @@ pub fn modal(key: &str, p: &Pal, dialog: El, top: Option<f32>) -> Vec<El> {
         Some(t) => layer.pt(t),
         None => layer.center(),
     };
-    vec![scrim, layer.child(dialog).raise()]
+    vec![scrim, layer.child(crate::style::overlay_surface(dialog, p)).raise()]
 }
 
 /// A status dot's colour (`.mcp-status-dot`, `.session-service-dot`): Desktop's v1

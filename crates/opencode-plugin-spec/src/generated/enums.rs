@@ -66,6 +66,32 @@ string_enum! {
 }
 
 string_enum! {
+    /// How a titlebar item draws. Since 1.14.
+    pub enum TitlebarItemVariant {
+        /// The round tinted pill that grows to show its label on hover. The default.
+        Pill = "pill",
+        /// A quiet icon button with its label as the tooltip. In the sidebar's footer, icon items line up in one row.
+        Icon = "icon",
+    }
+}
+
+string_enum! {
+    /// A host surface whose transparency a plugin may set. Since 1.15.
+    pub enum AppearanceSection {
+        /// The window sidebar and title bar.
+        Sidebar = "sidebar",
+        /// The conversation or home panel.
+        Chat = "chat",
+        /// The prompt composer.
+        Composer = "composer",
+        /// The side and bottom panels.
+        Right = "right",
+        /// Menus, dialogs and settings.
+        Panels = "panels",
+    }
+}
+
+string_enum! {
     /// A toast's tone.
     pub enum ToastVariant {
         /// Neutral information.
@@ -146,6 +172,12 @@ string_enum! {
     pub enum SlotName {
         /// A full-width strip under the window content, above toasts.
         WindowBottom = "window.bottom",
+        /// A layer behind the whole window shell. Its props carry the available `width` and `height` in points.
+        WindowBackground = "window.background",
+        /// The new-session wordmark area. A non-empty contribution replaces the shipped wordmark; its props carry the panel width.
+        WindowDraftWordmark = "window.draft.wordmark",
+        /// Above the new-session wordmark: the shipped wordmark stays, and a non-empty contribution is drawn over it. Its props carry the panel width.
+        WindowDraftWordmarkAbove = "window.draft.wordmark.above",
         /// The end of the session header, before the usage numbers.
         SessionHeader = "session.header",
         /// Rows in the session's project and location menu.
@@ -156,6 +188,8 @@ string_enum! {
         SessionPanelNew = "session.panel.new",
         /// Below the launchers of the side panel's New tab view, before Recently closed.
         SessionPanelNewList = "session.panel.new.list",
+        /// The foot of the window's sidebar, above the titlebar items it lists, in side tabs and the inbox. Its props carry the routed session's `sessionId` and `directory` when one shows.
+        SidebarFooter = "sidebar.footer",
     }
 }
 

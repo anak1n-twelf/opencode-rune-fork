@@ -21,6 +21,8 @@ pub fn build(lua: &Lua, vmx: &Rc<Vmx>, t: &Table) -> mlua::Result<()> {
     let plugin = vmx.half.id.clone();
     method(lua, t, "Load", move |_, src: String| with_app("Images:Load", |app| Ok(load_src(app, &plugin, &src))))?;
     let plugin = vmx.half.id.clone();
+    method(lua, t, "LoadLocal", move |_, path: String| with_app("Images:LoadLocal", |app| Ok(load_local_src(app, &plugin, &path))))?;
+    let plugin = vmx.half.id.clone();
     method(lua, t, "State", move |lua, id: u32| {
         cx::read(Dep::Image(plugin.clone(), id));
         with_app("Images:State", |app| {
@@ -114,6 +116,21 @@ pub fn load_src(app: &App, plugin: &str, src: &str) -> u32 {
     app.plugins.shared.images.borrow_mut().load(plugin, key, source)
 }
 
+/// A local image path chosen by the user. The read stays on the image worker and is limited
+/// to ordinary image-sized files; unlike `Images:Load`, this is never a plugin-relative path.
+pub fn load_local_src(app: &App, plugin: &str, src: &str) -> u32 {
+    let path = std::path::PathBuf::from(src.trim());
+    let key = format!("local:{}", path.display());
+    let source: Box<dyn FnOnce() -> Option<Source>> = Box::new(move || {
+        let meta = std::fs::metadata(&path).ok()?;
+        if !meta.is_file() || meta.len() > 16 << 20 {
+            return None;
+        }
+        Some(Source::File(path))
+    });
+    app.plugins.shared.images.borrow_mut().load(plugin, key, source)
+}
+
 /// File `path` of a plugin's folder: relative, and inside it.
 fn plugin_file(origin: Origin, path: &str) -> Option<Source> {
     let inside = !path.is_empty() && !path.starts_with('/') && !path.contains(':') && path.split('/').all(|part| !part.is_empty() && part != "..");
@@ -173,6 +190,7 @@ pub fn node(a: &mut NodeArgs) -> Result<El, String> {
             _ => pic.pixels_fit(pixels, SurfaceFit::Fit),
         };
         let radius = a.number("radius").unwrap_or(0.0) as f32;
+        let rotation = a.number("rotation").unwrap_or(0.0) as f32;
         let placeholder = a.color("placeholder");
         let label = a.string("label").map(str::to_owned);
         let loaded = matches!(state, Some(Load::Loaded { .. }));
@@ -182,6 +200,9 @@ pub fn node(a: &mut NodeArgs) -> Result<El, String> {
         }
         if radius > 0.0 {
             out = out.radius(radius).clip_rounded(radius);
+        }
+        if rotation != 0.0 {
+            out = out.rotate(rotation.to_radians());
         }
         if let Some(c) = placeholder {
             out = out.fill(c);

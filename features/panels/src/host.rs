@@ -76,6 +76,24 @@ pub trait PanelsHost: opencode_kernel::AppEnv {
     /// Live look-and-feel knobs (used for popover placement and motion).
     fn knobs(&self) -> &Knobs;
 
+    /// Fill and backdrop blur for the side/bottom panel card. Hosts may make the card
+    /// translucent without coupling this feature crate to a particular shell.
+    fn panel_material(&self, p: &Pal) -> (rune::Color, f32) {
+        let _ = p;
+        (p.bg_base, 0.0)
+    }
+
+    /// Palette used inside the panel card. Hosts can clear inner bg-base layers without changing
+    /// the card's own material or coupling this feature crate to a particular shell.
+    fn panel_palette(&self, p: &Pal) -> Pal {
+        *p
+    }
+
+    /// Whether the panel card carries the host's glass rim and highlight.
+    fn panel_glass(&self) -> bool {
+        false
+    }
+
     /// Whether the session composer currently holds keyboard focus (tracked read).
     fn composer_focused(&self) -> bool {
         false

@@ -83,6 +83,7 @@ pub fn bottom_dock<H: PanelsHost + 'static>(
         .on_drag(move |s: &mut H, d: &mut Drag, tx: &mut Tx| on_bottom_resize_drag(s, h, max_h, d, tx));
 
     let pane_w = host.side().laid_w.get() - host.sidebar_shown_w() - 16.0;
+    let panel = host.panel_palette(p);
     let body = col()
         .key("bottom-body")
         .w_full()
@@ -90,17 +91,24 @@ pub fn bottom_dock<H: PanelsHost + 'static>(
         .min_h(0.0)
         .clip_rounded(10.0)
         // The dock spans the window past the sidebar, 8 in from each side.
-        .child(pane_box(host, p, reg, SessionPane::Bottom, (pane_w, h), cx.env().scale, false).grow(1.0).min_h(0.0));
+        .child(pane_box(host, &panel, reg, SessionPane::Bottom, (pane_w, h), cx.env().scale, false).grow(1.0).min_h(0.0));
 
-    let card = col()
+    let (fill, blur) = host.panel_material(p);
+    let mut card = col()
         .key("bottom-panel")
         .w_full()
         .h(h)
         .radius(10.0)
-        .fill(p.bg_base)
+        .fill(fill)
         .elevate(p.raised)
         .on_press(|s: &mut H| focus_bottom_pane(s))
         .child(body);
+    if blur > 0.0 {
+        card = card.backdrop_blur(blur);
+    }
+    if host.panel_glass() {
+        card = opencode_ui::style::glass_edges(card, p, false);
+    }
 
     // Hidden rather than unmounted, so its terminals keep their screens (`screen.tsx:544`); its
     // height flies shut and open on the side region's spring.

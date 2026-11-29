@@ -38,6 +38,8 @@ string_enum! {
         IconButton = "iconButton",
         /// The app's own switch.
         Switch = "switch",
+        /// A draggable numeric range. Arrow keys move by one step; Home and End jump to the limits.
+        Slider = "slider",
         /// Desktop's compact checkbox with its label.
         Checkbox = "checkbox",
         /// A radio row.
@@ -118,7 +120,7 @@ impl NodeKind {
         match self {
             Self::Box | Self::Row | Self::Col | Self::Frame | Self::Spacer | Self::Divider | Self::Listbox | Self::Option => NodeCategory::Layout,
             Self::Text | Self::Icon | Self::Image | Self::Video | Self::Metric | Self::Shimmer | Self::Keybind | Self::ProgressCircle => NodeCategory::Content,
-            Self::Button | Self::IconButton | Self::Switch | Self::Checkbox | Self::Radio | Self::Field | Self::Select | Self::Segmented | Self::Loader | Self::ServerIndicator | Self::Pill | Self::Badge | Self::SettingsRow | Self::SettingsList | Self::FlyoutRow | Self::DialogHeader => NodeCategory::Control,
+            Self::Button | Self::IconButton | Self::Switch | Self::Slider | Self::Checkbox | Self::Radio | Self::Field | Self::Select | Self::Segmented | Self::Loader | Self::ServerIndicator | Self::Pill | Self::Badge | Self::SettingsRow | Self::SettingsList | Self::FlyoutRow | Self::DialogHeader => NodeCategory::Control,
             Self::Markdown | Self::VirtualList | Self::TerminalSurface | Self::TerminalTabLabel | Self::BrowserSurface | Self::CodeView | Self::DiffView | Self::FileTree | Self::PanelSidebar | Self::OpenInButton | Self::OfficePages | Self::OfficeSheet | Self::GenUi => NodeCategory::Native,
         }
     }
@@ -144,6 +146,7 @@ impl NodeKind {
             Self::Button => &UI_BUTTON_PROPS,
             Self::IconButton => &UI_ICON_BUTTON_PROPS,
             Self::Switch => &UI_SWITCH_PROPS,
+            Self::Slider => &UI_SLIDER_PROPS,
             Self::Checkbox => &UI_CHECKBOX_PROPS,
             Self::Radio => &UI_RADIO_PROPS,
             Self::Field => &UI_FIELD_PROPS,
@@ -373,6 +376,7 @@ pub static UI_IMAGE_PROPS: PropsSpec = PropsSpec::new("UiImageProps", Some(&UI_L
     PropSpec::new("image", PropType::Handle("ImageId"), false),
     PropSpec::new("src", PropType::String, false),
     PropSpec::new("fit", PropType::Enum("ImageFit"), false),
+    PropSpec::new("rotation", PropType::Number, false),
     PropSpec::new("radius", PropType::Number, false),
     PropSpec::new("placeholder", PropType::Color, false),
     PropSpec::new("fadeIn", PropType::Bool, false),
@@ -549,6 +553,16 @@ pub static UI_SETTINGS_ROW_PROPS: PropsSpec = PropsSpec::new("UiSettingsRowProps
     PropSpec::new("id", PropType::String, true),
     PropSpec::new("title", PropType::String, true),
     PropSpec::new("description", PropType::String, false),
+]);
+
+/// `UiSliderProps`.
+pub static UI_SLIDER_PROPS: PropsSpec = PropsSpec::new("UiSliderProps", Some(&UI_LAYOUT_PROPS), &[
+    PropSpec::new("value", PropType::Number, true),
+    PropSpec::new("min", PropType::Number, true),
+    PropSpec::new("max", PropType::Number, true),
+    PropSpec::new("step", PropType::Number, false),
+    PropSpec::new("disabled", PropType::Bool, false),
+    PropSpec::new("onChange", PropType::Handler, false),
 ]);
 
 /// `UiSpacerProps`.

@@ -25,6 +25,22 @@ impl PanelsHost for App {
         self.kernel.slots.get_mut(&SIDE)
     }
 
+    fn panel_material(&self, p: &Pal) -> (rune::Color, f32) {
+        (
+            crate::plugin_host::appearance::tint(self, p, p.bg_base, crate::plugin_host::appearance::Section::Right),
+            crate::plugin_host::appearance::blur(self),
+        )
+    }
+
+    fn panel_palette(&self, p: &Pal) -> Pal {
+        crate::plugin_host::appearance::panel_palette(self, p)
+    }
+
+    fn panel_glass(&self) -> bool {
+        let state = crate::plugin_host::appearance::get(self);
+        state.glass && state.right > 0.0
+    }
+
     fn session_directory(&self, sid: &str) -> Option<&str> {
         self.session(sid).map(|s| s.directory.as_str())
     }

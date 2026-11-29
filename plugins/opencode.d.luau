@@ -1,4 +1,4 @@
--- OpenCode plugin contract 1.13: global types for luau-lsp.
+-- OpenCode plugin contract 1.15: global types for luau-lsp.
 -- Generated from crates/opencode-plugin-spec/contract.json by `cargo run -p opencode-plugin-spec -- --write`. Do not edit.
 -- Load it with `luau-lsp analyze --definitions=@opencode=plugins/opencode.d.luau`.
 
@@ -75,6 +75,12 @@ export type ColorScheme = "light" | "dark"
 --- A status color for an icon or a pill.
 export type Tone = "success" | "warning" | "danger" | "accent"
 
+--- How a titlebar item draws. Since 1.14.
+export type TitlebarItemVariant = "pill" | "icon"
+
+--- A host surface whose transparency a plugin may set. Since 1.15.
+export type AppearanceSection = "sidebar" | "chat" | "composer" | "right" | "panels"
+
 --- A toast's tone.
 export type ToastVariant = "default" | "success" | "error" | "loading"
 
@@ -91,7 +97,7 @@ export type MenuName = "session.panel" | "server.add" | "server.row"
 export type MenubarMenu = "app" | "file" | "edit" | "view" | "go" | "window" | "help"
 
 --- A fixed place in the app's shell that a slot fills.
-export type SlotName = "window.bottom" | "session.header" | "session.location.menu" | "session.panel.end" | "session.panel.new" | "session.panel.new.list"
+export type SlotName = "window.bottom" | "window.background" | "window.draft.wordmark" | "window.draft.wordmark.above" | "session.header" | "session.location.menu" | "session.panel.end" | "session.panel.new" | "session.panel.new.list" | "sidebar.footer"
 
 --- A host settings page a settings page can add a section to.
 export type HostSettingsPage = "general" | "servers"
@@ -1120,6 +1126,8 @@ export type UiImageProps = {
     src: string?,
     --- How it fills its box.
     fit: ImageFit?,
+    --- Clockwise rotation in degrees around the image centre.
+    rotation: number?,
     --- Corner radius.
     radius: number?,
     --- The fill under the image: shown while it loads and through its transparent pixels.
@@ -1542,6 +1550,114 @@ export type UiSwitchProps = {
     disabled: boolean?,
     --- Runs with the new state in `event.checked`.
     onChange: UiHandler?,
+}
+
+--- `ui.slider` props: a draggable numeric range.
+export type UiSliderProps = {
+    --- Identity among siblings across renders, and the anchor key for popovers and menus.
+    key: string?,
+    --- Width.
+    w: UiSize?,
+    --- Height.
+    h: UiSize?,
+    --- Minimum width.
+    minW: number?,
+    --- Minimum height.
+    minH: number?,
+    --- Maximum width.
+    maxW: number?,
+    --- Maximum height.
+    maxH: number?,
+    --- Share of a stack's free space.
+    grow: number?,
+    --- May shrink below its content size.
+    shrink: boolean?,
+    --- Padding on every side.
+    pad: number?,
+    --- Left and right padding.
+    px: number?,
+    --- Top and bottom padding.
+    py: number?,
+    --- Top padding.
+    pt: number?,
+    --- Right padding.
+    pr: number?,
+    --- Bottom padding.
+    pb: number?,
+    --- Left padding.
+    pl: number?,
+    --- Margin on every side.
+    m: number?,
+    --- Left and right margin.
+    mx: number?,
+    --- Top and bottom margin.
+    my: number?,
+    --- Top margin.
+    mt: number?,
+    --- Right margin.
+    mr: number?,
+    --- Bottom margin.
+    mb: number?,
+    --- Left margin.
+    ml: number?,
+    --- Takes the node out of flow, at these offsets from its parent's edges.
+    pin: UiPin?,
+    --- 0 to 1.
+    opacity: number?,
+    --- The accessibility role.
+    role: Role?,
+    --- The accessible name.
+    label: string?,
+    --- A tooltip.
+    help: string?,
+    --- Where the tooltip shows. Defaults to below.
+    helpSide: Side?,
+    --- Keeps the tooltip showing while true, whatever the pointer does, as Desktop's `Tooltip forceOpen`: a Copy button's "Copied" for a moment after the press.
+    helpOpen: boolean?,
+    --- Which way the subtree reads, as HTML's `dir` does: `ltr` or `rtl` keeps a figure or a path in that order inside a window running the other way, `auto` takes a text's first strong direction (a name). On `ui.field` it is the value's direction, as on an `input`: `auto` starts an Arabic name at the right, `ltr` keeps an address or a host left to right. Defaults to the window's.
+    dir: ("ltr" | "rtl" | "auto")?,
+    --- The pointer's shape over the node and over what is inside it that sets none, by its CSS `cursor` name. Desktop shows the arrow on controls; set this only where its style sheet names another cursor, as the browser's address field does (`text`).
+    cursor: ("default" | "pointer" | "text" | "grab" | "grabbing" | "not-allowed" | "move" | "col-resize" | "row-resize" | "ew-resize" | "ns-resize" | "nwse-resize" | "nesw-resize" | "crosshair" | "cell" | "zoom-in" | "zoom-out")?,
+    --- The current value.
+    value: number,
+    --- The minimum value.
+    min: number,
+    --- The maximum value.
+    max: number,
+    --- The increment. Defaults to 1.
+    step: number?,
+    --- Cannot change.
+    disabled: boolean?,
+    --- Runs with the new value in `event.value`.
+    onChange: UiHandler?,
+}
+
+--- The answer from `System:PickFileAsync`.
+export type FilePickResult = {
+    --- The picked absolute path, or nil when cancelled.
+    path: string?,
+    --- The picked file's size in bytes, when it has one.
+    size: number?,
+    --- Why the picker failed, when it did.
+    error: string?,
+}
+
+--- Transparency and material settings for the host shell. Values are percentages from 0 to 100.
+export type AppearanceState = {
+    --- How much background shows through the sidebar and title bar.
+    sidebar: number,
+    --- How much background shows through the conversation or home panel.
+    chat: number,
+    --- How much background shows through the composer.
+    composer: number,
+    --- How much background shows through side and bottom panels.
+    right: number,
+    --- How much background shows through menus, dialogs and settings.
+    panels: number,
+    --- Backdrop blur in points, 0 to 40.
+    blur: number,
+    --- Whether glass edges and elevation are enabled.
+    glass: boolean,
 }
 
 --- `ui.checkbox` props: Desktop's compact checkbox (`Checkbox appearance="compact"`) with its label.
@@ -5402,6 +5518,8 @@ export type TitlebarItemView = {
     busy: boolean?,
     --- Shows it pressed.
     pressed: boolean?,
+    --- How it draws. Defaults to `pill`.
+    variant: TitlebarItemVariant?,
 }
 
 --- A pill at the titlebar's end. Desktop's plugin API calls it `TitlebarItem`.
@@ -5518,8 +5636,10 @@ export type SlotProps = {
     shown: boolean?,
     --- New tab slots: the pane (`side`, `split`, or `bottom`).
     pane: string?,
-    --- New tab slots: the pane's available width in points.
+    --- New tab slots: the pane's available width in points. `window.background`: the window's width. `window.draft.wordmark`: the panel width.
     width: number?,
+    --- `window.background`: the window's available height in points.
+    height: number?,
     --- New tab slots: incremented when the user explicitly asked for this New tab, so its first field takes focus once.
     focusToken: number?,
 }
@@ -5692,6 +5812,8 @@ export type PopoverSpec = {
     title: string?,
     --- Its width in points.
     width: number?,
+    --- The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own.
+    surface: boolean?,
     --- Draws its content.
     render: (view: View, props: PopoverProps) -> UiNode?,
 }
@@ -5912,6 +6034,8 @@ export type LayoutService = {
     RegionOpen: (self: LayoutService, sessionId: string?) -> boolean,
     --- The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region.
     RegionFocused: (self: LayoutService) -> boolean,
+    --- Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed.
+    OpenSession: (self: LayoutService, sessionId: string, serverKey: string?) -> (),
     --- Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button.
     Focus: (self: LayoutService, key: string) -> (),
 }
@@ -5970,6 +6094,14 @@ export type AppService = {
     LocaleChanged: Signal<string>,
 }
 
+--- Changes how much of the window background shows through the host shell. Since 1.15. The window half only: `ctx:GetService("Appearance")`.
+export type AppearanceService = {
+    --- Applies a complete shell appearance. The host clamps every value to its safe range.
+    Apply: (self: AppearanceService, state: AppearanceState) -> (),
+    --- Restores the shell shipped opaque appearance.
+    Reset: (self: AppearanceService) -> (),
+}
+
 --- The clipboard, the system browser and file manager, and the clock. Both halves: `ctx:GetService("System")`.
 export type SystemService = {
     --- Puts text on the clipboard.
@@ -5986,6 +6118,8 @@ export type SystemService = {
     FreePort: (self: SystemService) -> number?,
     --- A random version 4 UUID from the system's secure source, for passwords and tokens.
     RandomId: (self: SystemService) -> string,
+    --- Opens the system file picker and yields until it closes. `accept` is a list of extensions without the dot, such as `{ "png", "jpg" }`. Cancelling returns a nil path. Yields: call it from a handler, a task or a signal callback.
+    PickFileAsync: (self: SystemService, title: string?, accept: { string }?) -> FilePickResult,
 }
 
 --- System notifications that follow the user's notification settings. Both halves: `ctx:GetService("Notifications")`.
@@ -6156,6 +6290,8 @@ export type AskpassService = {
 export type ImagesService = {
     --- The image at `src`, loading off the UI thread: an `https:` or `http:` URL, fetched as a browser loads an image (no credentials, 15 s, at most 8 MB); a path from `/`, read from the window's server with its sign-in (`/api/...`); a `data:` URL; or a file of the plugin's own folder by its relative path (`icons/logo.svg`). The same source is the same image, and its state is shared: one that failed fails again at once. `Images:State` says where it stands.
     Load: (self: ImagesService, src: string) -> ImageId,
+    --- A local image file chosen by the user, read off the UI thread. Absolute paths only, ordinary files up to 16 MiB. Use for wallpaper picked with System:PickFileAsync.
+    LoadLocal: (self: ImagesService, path: string) -> ImageId,
     --- Where the image stands. Read in a render, it redraws as the image lands or fails.
     State: (self: ImagesService, image: ImageId) -> ImageState,
     --- Whether the `ui.video` playing `src` can't play: its box then shows what's behind it. Read in a render, it redraws when the clip fails; a render memoized with `view:Memo` should put it in the memo's version, as with `Images:State`.
@@ -6251,6 +6387,8 @@ declare extern type WindowContext with
     --- Returns a host service by name; each overload narrows the type. The app half alone has: Askpass.
     function GetService(self, name: "App"): AppService
     --- Returns a host service by name; each overload narrows the type. The app half alone has: Askpass.
+    function GetService(self, name: "Appearance"): AppearanceService
+    --- Returns a host service by name; each overload narrows the type. The app half alone has: Askpass.
     function GetService(self, name: "System"): SystemService
     --- Returns a host service by name; each overload narrows the type. The app half alone has: Askpass.
     function GetService(self, name: "Notifications"): NotificationsService
@@ -6332,49 +6470,49 @@ declare extern type AppContext with
     CreateSignal: AppContextCreateSignal
     --- Carries plain data across a hot reload: the host calls `save` on the old code and `load` on the new.
     function BindHotState(self, save: () -> any, load: (state: any) -> ()): ()
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Sessions"): SessionsService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Models"): ModelsService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Server"): ServerService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Servers"): ServersService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Http"): HttpService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Process"): ProcessService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Store"): StoreService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Contracts"): ContractsService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Console"): ConsoleService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Toast"): ToastService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Theme"): ThemeService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "App"): AppService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "System"): SystemService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Notifications"): NotificationsService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Workspace"): WorkspaceService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Terminal"): TerminalService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Updater"): UpdaterService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Diagnostics"): DiagnosticsService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Power"): PowerService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Qr"): QrService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "Askpass"): AskpassService
-    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Diff, Browser, Composer, Office, Images.
+    --- Returns a host service by name; each overload narrows the type. The window half alone has: Popover, Dialog, Menu, Layout, Links, Commands, Appearance, Diff, Browser, Composer, Office, Images.
     function GetService(self, name: "I18n"): I18nService
     --- Adds an item to the app menu bar.
     function AddMenubarItem(self, spec: MenubarItemSpec): Contribution
@@ -6422,6 +6560,8 @@ export type UiLibrary = {
     iconButton: (props: UiIconButtonProps) -> UiNode,
     --- The app's own switch.
     switch: (props: UiSwitchProps) -> UiNode,
+    --- A draggable numeric range. Arrow keys move by one step; Home and End jump to the limits.
+    slider: (props: UiSliderProps) -> UiNode,
     --- Desktop's compact checkbox with its label.
     checkbox: (props: UiCheckboxProps) -> UiNode,
     --- A radio row.

@@ -55,7 +55,7 @@ pub fn render(app: &App, p: &Pal, i: usize, surface: &str, f: &Function, props: 
     app.plugins.dark.set(p.dark);
     let reads = half.reads.borrow().get(surface).cloned().unwrap_or_default();
     let mut h = std::hash::DefaultHasher::new();
-    (half.surface_version(Some(script)), epoch(), p.theme, p.generation, p.dark, cx::stamp(app, &reads)).hash(&mut h);
+    (half.surface_version(Some(script)), epoch(), p.theme, p.generation, p.dark, cx::stamp(app, &reads), crate::plugin_host::appearance::stamp(app)).hash(&mut h);
     format!("{props:?}").hash(&mut h);
     let version = h.finish();
     let before = script.metrics().renders;
@@ -63,7 +63,7 @@ pub fn render(app: &App, p: &Pal, i: usize, surface: &str, f: &Function, props: 
     let trace_args = crate::files::trace::on().then(|| format!("{props:?}"));
     let t0 = crate::files::trace::on().then(rune::time::Instant::now);
     let id = half.id.clone();
-    let (built, read) = cx::recording(|| cx::rendering_as(&id, || cx::enter(app, || script.render_fn::<App>(surface, version, p.dark, f, props))));
+    let (built, read) = cx::recording(|| cx::rendering_as(&id, || cx::enter(app, || super::with_palette(*p, || script.render_fn::<App>(surface, version, p.dark, f, props)))));
     let failed = FAILED.get();
     drop(restore_failed);
     if failed && (chrome || settings_page) {
@@ -133,7 +133,6 @@ fn each<'a, S: 'a, R>(app: &'a App, pick: impl Fn(&Contribs) -> Vec<R> + 'a) -> 
         .flat_map(|(i, p)| pick(&p.half.contribs.borrow()).into_iter().map(move |r| (i, r)))
         .collect()
 }
-
 /// Asks each dormant plugin among `found` (from [`each`]) to start: `now` at the next turn, for
 /// a surface that shows it, else in idle time. A dormant plugin's entries have no functions, so the
 /// surface draws without them meanwhile.
@@ -145,37 +144,62 @@ fn want_asleep<R>(app: &App, found: &[(usize, R)], now: bool) {
         }
     }
 }
-
 /// What a render needs from a contribution: its key, a function and its spec's fields.
 fn take<S: Clone>(list: &[Contrib<S>], f: &str) -> Vec<(&'static str, S, Option<Function>)> {
     list.iter().map(|c| (c.key, c.spec.clone(), c.f(f).cloned())).collect()
 }
-
 // ---- Slots, titlebar, composer -----------------------------------------------------------------
-
 /// What plugins put in shell slot `name` (`window.bottom`, `session.header`) for session
 /// `session`.
 pub fn slot(app: &App, p: &Pal, name: &str, session: &str) -> Vec<El> {
-    slot_with(app, p, name, session, true, false)
+    slot_with(app, p, name, session, true, false, None)
 }
-
+/// A shell slot with the panel/window size in points in its props.
+pub fn slot_sized(app: &App, p: &Pal, name: &str, session: &str, width: f32, height: f32) -> Vec<El> {
+    slot_with(app, p, name, session, true, false, Some((width, height)))
+}
 /// [`slot`] as the session header draws it: `active` for the routed session, `compact` in a
 /// narrow header. In `order`.
-pub fn slot_with(app: &App, p: &Pal, name: &str, session: &str, active: bool, compact: bool) -> Vec<El> {
+pub fn slot_with(app: &App, p: &Pal, name: &str, session: &str, active: bool, compact: bool, size: Option<(f32, f32)>) -> Vec<El> {
     let directory = app.session(session).map_or("", |s| s.directory.as_str()).to_owned();
     let found = each::<(), _>(app, |c| c.slots.iter().filter(|s| s.spec.at.as_str() == name).map(|s| (s.spec.clone(), s.f("render").cloned())).collect());
     want_asleep(app, &found, true);
     let mut all = found
         .into_iter()
         .filter_map(|(i, (spec, f))| {
-            let props = map([
+            let mut props = map([
                 ("sessionId", Data::String(session.to_owned())),
                 ("directory", Data::String(directory.clone())),
                 ("active", Data::Bool(active)),
                 ("compact", Data::Bool(compact)),
                 ("shown", Data::Bool(true)),
             ]);
+            if let (Some((width, height)), Data::Map(map)) = (size, &mut props) {
+                map.insert("width".into(), Data::Number(width as f64));
+                map.insert("height".into(), Data::Number(height as f64));
+            }
             Some((spec.order.unwrap_or(0), render(app, p, i, &format!("slot:{name}:{}:{session}", spec.id), &f?, props)))
+        })
+        .collect::<Vec<_>>();
+    all.sort_by_key(|(order, _)| *order);
+    all.into_iter().map(|(_, el)| el).collect()
+}
+
+/// The window background layer (window.background, contract 1.15). It is mounted behind
+/// the shell and receives the window current size so a plugin can size a wallpaper or scene.
+pub fn background_slot(app: &App, p: &Pal, width: f32, height: f32) -> Vec<El> {
+    let found = each::<(), _>(app, |c| c.slots.iter().filter(|s| s.spec.at.as_str() == "window.background").map(|s| (s.spec.clone(), s.f("render").cloned())).collect());
+    want_asleep(app, &found, true);
+    let mut all = found
+        .into_iter()
+        .filter_map(|(i, (spec, f))| {
+            let props = map([
+                ("sessionId", Data::String(String::new())),
+                ("directory", Data::String(String::new())),
+                ("width", Data::Number(f64::from(width))),
+                ("height", Data::Number(f64::from(height))),
+            ]);
+            Some((spec.order.unwrap_or(0), render(app, p, i, &format!("slot:window.background:{}", spec.id), &f?, props)))
         })
         .collect::<Vec<_>>();
     all.sort_by_key(|(order, _)| *order);
@@ -217,8 +241,9 @@ pub fn new_tab_slot(
 }
 
 /// Titlebar items: each plugin's `show()` answer as a [`titlebar_pill`](super::titlebar_pill),
-/// in the titlebar or, `vertical`, the sidebar's footer.
-fn titlebar_pills(app: &App, p: &Pal, vertical: bool) -> Vec<El> {
+/// in the titlebar or, `vertical`, the sidebar's footer. An item whose view asks for the `icon`
+/// variant draws as a quiet icon button instead ([`super::titlebar_pill::icon_item`]); the flag says which it is.
+fn titlebar_pills(app: &App, p: &Pal, vertical: bool) -> Vec<(bool, El)> {
     let found = each::<(), _>(app, |c| c.titlebar_items.iter().map(|t| (t.key, t.f("show").cloned(), t.f("run").cloned())).collect());
     want_asleep(app, &found, false);
     found
@@ -228,12 +253,18 @@ fn titlebar_pills(app: &App, p: &Pal, vertical: bool) -> Vec<El> {
             let view: opencode_plugin_spec::TitlebarItemView = cx::enter(app, || script.eval_fn::<Data>(show.as_ref()?, ()).ok())?.decode().ok()?;
             let plugin = app.plugins.list[i].manifest.id.as_str();
             let icon = view.icon.as_deref().map_or(&super::titlebar_pill::DOWNLOAD, |name| crate::plugin_host::icons::resolve(plugin, name));
-            let pill = super::titlebar_pill::Pill { key, label: view.label, title: view.title, icon, busy: view.busy == Some(true) };
             let press = run.map(|run| move |s: &mut App, tx: &mut Tx| commands::spawn(s, i, &run, (), tx));
-            Some(super::titlebar_pill::view(app, p, vertical, pill, press))
+            if view.variant == Some(opencode_plugin_spec::TitlebarItemVariant::Icon) {
+                let side = if vertical { 28.0 } else { 24.0 };
+                let item = super::titlebar_pill::icon_item(p, key, view.title.unwrap_or_else(|| view.label.clone()), view.label, icon, side, view.busy == Some(true), view.pressed == Some(true), press);
+                return Some((true, item));
+            }
+            let pill = super::titlebar_pill::Pill { key, label: view.label, title: view.title, icon, busy: view.busy == Some(true) };
+            Some((false, super::titlebar_pill::view(app, p, vertical, pill, press)))
         })
         .collect()
 }
+
 /// Titlebar items at the trailing end of the horizontal titlebar row (`WindowTitlebar::trailing`),
 /// including narrow windows regardless of tab layout (`shell.tsx:61`, `titlebar.tsx:1049-1053`).
 /// In wide side tabs and the inbox, they belong in the sidebar's footer ([`sidebar_items`]).
@@ -242,7 +273,7 @@ pub fn titlebar_items(app: &App, p: &Pal) -> Option<El> {
     if chrome.row_h <= 0.0 || chrome.layout != crate::layout_state::TabLayout::Horizontal {
         return None;
     }
-    let items = titlebar_pills(app, p, false);
+    let items: Vec<El> = titlebar_pills(app, p, false).into_iter().map(|(_, el)| el).collect();
     if items.is_empty() {
         return None;
     }
@@ -250,10 +281,16 @@ pub fn titlebar_items(app: &App, p: &Pal) -> Option<El> {
 }
 
 /// The sidebar's footer of titlebar items, in side tabs and the inbox (`vertical-tabs-footer`):
-/// 8 under the list, a column of pills.
+/// 8 under the list, the `icon` items side by side in one row, then a column of pills.
 pub fn sidebar_items(app: &App, p: &Pal) -> Option<El> {
-    let items = titlebar_pills(app, p, true);
-    (!items.is_empty()).then(|| col().key("vertical-tabs-footer").mt(8.0).w_full().items_start().children(items))
+    let (icons, pills): (Vec<_>, Vec<_>) = titlebar_pills(app, p, true).into_iter().partition(|(icon, _)| *icon);
+    if icons.is_empty() && pills.is_empty() {
+        return None;
+    }
+    let icons: Vec<El> = icons.into_iter().map(|(_, el)| el).collect();
+    let pills: Vec<El> = pills.into_iter().map(|(_, el)| el).collect();
+    let row_of_icons = (!icons.is_empty()).then(|| row().key("vertical-tabs-footer-icons").gap(2.0).center_y().children(icons));
+    Some(col().key("vertical-tabs-footer").mt(8.0).gap(4.0).w_full().items_start().children(row_of_icons).children(pills))
 }
 
 /// The pills plugins put in the composer lane after the app's own (`SessionPluginPills`): their
@@ -327,25 +364,56 @@ pub fn popover_view(app: &App, p: &Pal) -> Vec<El> {
         // The host keeps only the frame: everything inside, any heading included, is the
         // plugin's, and the view's title (else its label) names it (`plugin-pills.tsx`).
         let name = view.map(|v| v.title.unwrap_or(v.label)).unwrap_or_default();
-        let card = col()
-            .key(format!("plugin-pill-popover-{key}"))
-            .role("dialog")
-            .label(name)
-            .w(320.0)
-            // `w-80 p-1` inside a 0.5 transparent border (`[data-composer-pill-panel]`).
-            .padding(4.5)
-            .radius(10.0)
-            .fill(p.layer1)
-            .elevate(p.floating)
+        let card = opencode_ui::style::overlay_surface(
+            col()
+                .key(format!("plugin-pill-popover-{key}"))
+                .role("dialog")
+                .label(name)
+                .w(320.0)
+                // w-80 p-1 inside a 0.5 transparent border ([data-composer-pill-panel]).
+                .padding(4.5)
+                .radius(10.0),
+            p,
+        )
+        .elevate(p.floating)
             .on_press(|_: &mut App| {})
             .child(content);
         return wrap_popover_modal(app, vec![scrim, crate::popover::place(&app.diag.knobs, card, anchor, rune::Side::Top, rune::Align::Start, 8.0)]);
     }
     let Overlay::Popover { anchor, side, align, gap, flyout, .. } = &app.plugins.overlay else { return Vec::new() };
-    let found = half.contribs.borrow().popovers.iter().find(|c| c.spec.id == *id).map(|c| (c.key, c.f("render").cloned()));
-    let Some((key, Some(f))) = found else { return Vec::new() };
+    let found = half
+        .contribs
+        .borrow()
+        .popovers
+        .iter()
+        .find(|c| c.spec.id == *id)
+        .map(|c| (c.key, c.spec.width, c.spec.surface, c.spec.title.clone(), c.f("render").cloned()));
+    let Some((key, width, surface, title, Some(f))) = found else { return Vec::new() };
     let content = render(app, p, i, &format!("popover:{id}"), &f, map([("data", data.clone())]));
     let content = col().key(format!("plugin-popover-{key}")).on_press(|_: &mut App| {}).child(content);
+    // A plugin that asks for the host's surface gets the app's popover card and material, so its
+    // content follows the same glass as menus and dialogs; one that draws its own keeps the frame
+    // it was written with.
+    let content = if surface == Some(true) {
+        let mut card = opencode_ui::style::overlay_surface(
+            col()
+                .key(format!("plugin-popover-card-{key}"))
+                .role("dialog")
+                .label(title.unwrap_or_default())
+                .radius(12.0)
+                .border(1.0, p.border)
+                .clip_soft(0.0),
+            p,
+        )
+        .elevate(p.floating)
+        .on_press(|_: &mut App| {});
+        if let Some(w) = width {
+            card = card.w(w as f32);
+        }
+        card.child(content)
+    } else {
+        content
+    };
     let mut out = vec![scrim, crate::popover::place(&app.diag.knobs, content, anchor, *side, *align, *gap)];
     out.extend(flyout_view(app, p, i, flyout));
     wrap_popover_modal(app, out)

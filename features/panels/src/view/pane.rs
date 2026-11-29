@@ -115,6 +115,7 @@ fn compute_bar_hash(
     (
         (
             (p.theme, p.generation, p.dark),
+            (p.bg_base, p.bg_deep, p.layer1, p.code_bg),
             opencode_i18n::locale().id(),
             opencode_ui::keymap::overrides::version(),
             pane as u8,

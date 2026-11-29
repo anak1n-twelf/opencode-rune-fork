@@ -21,11 +21,22 @@ pub(crate) fn draft_page(s: &App, p: &Pal, width: f32) -> El {
     let composer = if egg { composer.paint_order(1) } else { composer };
     let tray = crate::egg::view::composer_part(s, super::draft_location::location(s, p, width));
     let wrap = col().key("draft-composer").w_full().mt(32.0).gap(4.0).child(composer).child(tray).children(crate::egg::view::front(s));
+    let custom_wordmark = crate::plugin_host::slot_sized(s, p, "window.draft.wordmark", "", width, 0.0);
+    let custom_above = crate::plugin_host::slot_sized(s, p, "window.draft.wordmark.above", "", width, 0.0);
+    let shipped = || crate::egg::view::wordmark(s, p, width, above_h.map(|a| 48.0 + a), p.dark);
+    let wordmark = if !custom_wordmark.is_empty() {
+        col().key("plugin-draft-wordmark").w_full().items_center().children(custom_wordmark)
+    } else if !custom_above.is_empty() {
+        // The shipped wordmark stays; the plugin's title sits above it, so a future logo change still shows.
+        col().key("plugin-draft-wordmark-above").w_full().items_center().children(custom_above).child(shipped())
+    } else {
+        shipped()
+    };
     let content = col()
         .key("draft-content")
         .w_full()
         .max_w(880.0)
-        .child(crate::egg::view::wordmark(s, p, width, above_h.map(|a| 48.0 + a), p.dark))
+        .child(wordmark)
         .child(crate::egg::view::composer_wrap(s, wrap));
     let above = match above_h {
         Some(h) => el().key("above").h(h).shrink(),

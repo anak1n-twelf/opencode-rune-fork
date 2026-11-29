@@ -1,4 +1,4 @@
-# OpenCode plugin API reference (contract 1.13)
+# OpenCode plugin API reference (contract 1.15)
 
 > Generated from crates/opencode-plugin-spec/contract.json by `cargo run -p opencode-plugin-spec -- --write`. Do not edit. For a walkthrough, read [Writing a plugin](writing-a-plugin.md).
 
@@ -6,7 +6,7 @@ Contents: [Versioning](#versioning) · [Modules and globals](#modules-and-global
 
 ## Versioning
 
-Contract versions are `MAJOR.MINOR`. This is contract `1.13`.
+Contract versions are `MAJOR.MINOR`. This is contract `1.15`.
 
 - A plugin names the contract it targets in plugin.toml: `contract = "1.0"`.
 - Minor versions (1.1, 1.2, …) only add: new optional properties on `ui.*` nodes and specs, new semantic tokens (each with a 1.0 fallback token), new services, methods, signals, contribution kinds and enum values. A plugin that targets 1.0 runs unchanged on every 1.x host.
@@ -68,7 +68,7 @@ What a plugin half's setup function receives.
 | `CreateSignal` | `<T...>() -> ScriptSignal<T...>` | A signal this plugin fires itself. |
 | `CreateEditor` | `(initial: string?) -> Editor` | A host-owned text field's content. The n-th editor a setup creates is the same field after a hot reload. |
 | `BindHotState` | `(save: () -> any, load: (state: any) -> ()) -> ()` | Carries plain data across a hot reload: the host calls `save` on the old code and `load` on the new. |
-| `GetService` | `(name) -> <Name>Service` | One of: [`Sessions`](#sessions), [`Models`](#models), [`Server`](#server), [`Servers`](#servers), [`Http`](#http), [`Process`](#process), [`Store`](#store), [`Contracts`](#contracts), [`Console`](#console), [`Toast`](#toast), [`Popover`](#popover), [`Dialog`](#dialog), [`Menu`](#menu), [`Layout`](#layout), [`Links`](#links), [`Commands`](#commands), [`Theme`](#theme), [`App`](#app), [`System`](#system), [`Notifications`](#notifications), [`Workspace`](#workspace), [`Diff`](#diff), [`Terminal`](#terminal), [`Browser`](#browser), [`Composer`](#composer), [`Office`](#office), [`Updater`](#updater), [`Diagnostics`](#diagnostics), [`Power`](#power), [`Qr`](#qr), [`Images`](#images), [`I18n`](#i18n). |
+| `GetService` | `(name) -> <Name>Service` | One of: [`Sessions`](#sessions), [`Models`](#models), [`Server`](#server), [`Servers`](#servers), [`Http`](#http), [`Process`](#process), [`Store`](#store), [`Contracts`](#contracts), [`Console`](#console), [`Toast`](#toast), [`Popover`](#popover), [`Dialog`](#dialog), [`Menu`](#menu), [`Layout`](#layout), [`Links`](#links), [`Commands`](#commands), [`Theme`](#theme), [`App`](#app), [`Appearance`](#appearance), [`System`](#system), [`Notifications`](#notifications), [`Workspace`](#workspace), [`Diff`](#diff), [`Terminal`](#terminal), [`Browser`](#browser), [`Composer`](#composer), [`Office`](#office), [`Updater`](#updater), [`Diagnostics`](#diagnostics), [`Power`](#power), [`Qr`](#qr), [`Images`](#images), [`I18n`](#i18n). |
 | `AddCommand` | `(spec: CommandSpec) -> Contribution` | Adds a command to the palette, its keybind and its slash command. |
 | `AddPanel` | `(spec: PanelSpec) -> Contribution` | Adds a panel: tabs in the session's side region. |
 | `AddSetting` | `(spec: SettingSpec) -> Contribution` | Adds a row to Settings › Plugins. |
@@ -295,6 +295,7 @@ Panels, settings and drafts in this window. Halves: window.
 | `:OpenDrawerView` | `(title: string, data: { [string]: any }?) -> ()` | From a `drawer` kind panel's view in a narrow window's More drawer: shows a nested view in the drawer in its place (Desktop's `useDrawer().open`), with a back button named after the panel's view. The panel's render draws it, with `props.drawer` set to `data`. Does nothing elsewhere. |
 | `:RegionOpen` | `(sessionId: string?) -> boolean` | A session's side region is open. Defaults to the routed session. |
 | `:RegionFocused` | `() -> boolean` | The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region. |
+| `:OpenSession` | `(sessionId: string, serverKey: string?) -> ()` | Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed. Since 1.14. |
 | `:Focus` | `(key: string) -> ()` | Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button. Since 1.7. |
 
 ### Links
@@ -344,6 +345,15 @@ The running app. Halves: window, app.
 | `:DownloadsDir` | `() -> string?` | The folder the app saves downloads to. |
 | `.LocaleChanged` | `Signal<string>` | Fires with the new interface language. |
 
+### Appearance
+
+Changes how much of the window background shows through the host shell. Since 1.15. Halves: window.
+
+| Member | Type | Description |
+|---|---|---|
+| `:Apply` | `(state: AppearanceState) -> ()` | Applies a complete shell appearance. The host clamps every value to its safe range. |
+| `:Reset` | `() -> ()` | Restores the shell shipped opaque appearance. |
+
 ### System
 
 The clipboard, the system browser and file manager, and the clock. Halves: window, app.
@@ -357,6 +367,7 @@ The clipboard, the system browser and file manager, and the clock. Halves: windo
 | `:UtcOffset` | `(ms: number) -> number` | The local time zone's offset from UTC in seconds, at that time. |
 | `:FreePort` | `() -> number?` | A TCP port nothing listens on now on the loopback address, for a server or tunnel a plugin starts. Nil when the system has none. |
 | `:RandomId` | `() -> string` | A random version 4 UUID from the system's secure source, for passwords and tokens. |
+| `:PickFileAsync` | `(title: string?, accept: { string }?) -> FilePickResult` | Opens the system file picker and yields until it closes. `accept` is a list of extensions without the dot, such as `{ "png", "jpg" }`. Cancelling returns a nil path. Yields. Since 1.15. |
 
 ### Notifications
 
@@ -507,6 +518,7 @@ Images for `ui.image`: loaded from a source or handed over, decoded off the UI t
 | Member | Type | Description |
 |---|---|---|
 | `:Load` | `(src: string) -> ImageId` | The image at `src`, loading off the UI thread: an `https:` or `http:` URL, fetched as a browser loads an image (no credentials, 15 s, at most 8 MB); a path from `/`, read from the window's server with its sign-in (`/api/...`); a `data:` URL; or a file of the plugin's own folder by its relative path (`icons/logo.svg`). The same source is the same image, and its state is shared: one that failed fails again at once. `Images:State` says where it stands. |
+| `:LoadLocal` | `(path: string) -> ImageId` | A local image file chosen by the user, read off the UI thread. Absolute paths only, ordinary files up to 16 MiB. Use for wallpaper picked with System:PickFileAsync. |
 | `:State` | `(image: ImageId) -> ImageState` | Where the image stands. Read in a render, it redraws as the image lands or fails. |
 | `:VideoFailed` | `(src: string) -> boolean` | Whether the `ui.video` playing `src` can't play: its box then shows what's behind it. Read in a render, it redraws when the clip fails; a render memoized with `view:Memo` should put it in the memo's version, as with `Images:State`. |
 | `:FromEncoded` | `(data: buffer \| string) -> ImageId?` | A PNG, JPEG, GIF or WebP image, decoded off the UI thread. Nil when refused. |
@@ -554,6 +566,7 @@ The plugin's own messages in the interface language, and numbers, dates and list
 | `ui.button(props: UiButtonProps) -> UiNode` | control | [`UiButtonProps`](#uibuttonprops) | The app's own button. |
 | `ui.iconButton(props: UiIconButtonProps) -> UiNode` | control | [`UiIconButtonProps`](#uiiconbuttonprops) | The app's own icon button. |
 | `ui.switch(props: UiSwitchProps) -> UiNode` | control | [`UiSwitchProps`](#uiswitchprops) | The app's own switch. |
+| `ui.slider(props: UiSliderProps) -> UiNode` | control | [`UiSliderProps`](#uisliderprops) | A draggable numeric range. Arrow keys move by one step; Home and End jump to the limits. |
 | `ui.checkbox(props: UiCheckboxProps) -> UiNode` | control | [`UiCheckboxProps`](#uicheckboxprops) | Desktop's compact checkbox with its label. Since 1.7. |
 | `ui.radio(props: UiRadioProps) -> UiNode` | control | [`UiRadioProps`](#uiradioprops) | A radio row. |
 | `ui.field(props: UiFieldProps) -> UiNode` | control | [`UiFieldProps`](#uifieldprops) | The app's own text field. |
@@ -715,6 +728,27 @@ A status color for an icon or a pill.
 | `"danger"` | Failed or blocked. |
 | `"accent"` | Under way, in the accent color. |
 
+### TitlebarItemVariant
+
+How a titlebar item draws. Since 1.14.
+
+| Value | Meaning |
+|---|---|
+| `"pill"` | The round tinted pill that grows to show its label on hover. The default. Since 1.14. |
+| `"icon"` | A quiet icon button with its label as the tooltip. In the sidebar's footer, icon items line up in one row. Since 1.14. |
+
+### AppearanceSection
+
+A host surface whose transparency a plugin may set. Since 1.15.
+
+| Value | Meaning |
+|---|---|
+| `"sidebar"` | The window sidebar and title bar. |
+| `"chat"` | The conversation or home panel. |
+| `"composer"` | The prompt composer. |
+| `"right"` | The side and bottom panels. |
+| `"panels"` | Menus, dialogs and settings. |
+
 ### ToastVariant
 
 A toast's tone.
@@ -780,11 +814,15 @@ A fixed place in the app's shell that a slot fills.
 | Value | Meaning |
 |---|---|
 | `"window.bottom"` | A full-width strip under the window content, above toasts. |
+| `"window.background"` | A layer behind the whole window shell. Its props carry the available `width` and `height` in points. Since 1.15. |
+| `"window.draft.wordmark"` | The new-session wordmark area. A non-empty contribution replaces the shipped wordmark; its props carry the panel width. Since 1.15. |
+| `"window.draft.wordmark.above"` | Above the new-session wordmark: the shipped wordmark stays, and a non-empty contribution is drawn over it. Its props carry the panel width. Since 1.15. |
 | `"session.header"` | The end of the session header, before the usage numbers. |
 | `"session.location.menu"` | Rows in the session's project and location menu. |
 | `"session.panel.end"` | The actions after the side panel's tabs. |
 | `"session.panel.new"` | The top of the side panel's New tab view, above its launchers. |
 | `"session.panel.new.list"` | Below the launchers of the side panel's New tab view, before Recently closed. |
+| `"sidebar.footer"` | The foot of the window's sidebar, above the titlebar items it lists, in side tabs and the inbox. Its props carry the routed session's `sessionId` and `directory` when one shows. Since 1.14. |
 
 ### HostSettingsPage
 
@@ -1659,6 +1697,7 @@ Also takes every field of [`UiLayoutProps`](#uilayoutprops).
 | `image` | `ImageId?` | The image, from the `Images` service or an `Async` render. |
 | `src` | `string?` | Instead of `image`: the source `Images:Load` takes (a URL, a server path, a data URL or a file of the plugin's folder). |
 | `fit` | `ImageFit?` | How it fills its box. |
+| `rotation` | `number?` | Clockwise rotation in degrees around the image centre. Since 1.15. |
 | `radius` | `number?` | Corner radius. |
 | `placeholder` | `Color?` | The fill under the image: shown while it loads and through its transparent pixels. |
 | `fadeIn` | `boolean?` | Accepted for compatibility. Loaded images appear immediately. |
@@ -1745,6 +1784,45 @@ Also takes every field of [`UiLayoutProps`](#uilayoutprops).
 | `checked` | `boolean` | On. |
 | `disabled` | `boolean?` | Cannot change. |
 | `onChange` | `UiHandler?` | Runs with the new state in `event.checked`. |
+
+### UiSliderProps
+
+`ui.slider` props: a draggable numeric range.
+
+Also takes every field of [`UiLayoutProps`](#uilayoutprops).
+
+| Field | Type | Description |
+|---|---|---|
+| `value` | `number` | The current value. |
+| `min` | `number` | The minimum value. |
+| `max` | `number` | The maximum value. |
+| `step` | `number?` | The increment. Defaults to 1. Since 1.15. |
+| `disabled` | `boolean?` | Cannot change. |
+| `onChange` | `UiHandler?` | Runs with the new value in `event.value`. Since 1.15. |
+
+### FilePickResult
+
+The answer from `System:PickFileAsync`.
+
+| Field | Type | Description |
+|---|---|---|
+| `path` | `string?` | The picked absolute path, or nil when cancelled. |
+| `size` | `number?` | The picked file's size in bytes, when it has one. Since 1.15. |
+| `error` | `string?` | Why the picker failed, when it did. |
+
+### AppearanceState
+
+Transparency and material settings for the host shell. Values are percentages from 0 to 100.
+
+| Field | Type | Description |
+|---|---|---|
+| `sidebar` | `number` | How much background shows through the sidebar and title bar. |
+| `chat` | `number` | How much background shows through the conversation or home panel. |
+| `composer` | `number` | How much background shows through the composer. |
+| `right` | `number` | How much background shows through side and bottom panels. |
+| `panels` | `number` | How much background shows through menus, dialogs and settings. |
+| `blur` | `number` | Backdrop blur in points, 0 to 40. |
+| `glass` | `boolean` | Whether glass edges and elevation are enabled. |
 
 ### UiCheckboxProps
 
@@ -3308,6 +3386,7 @@ What a titlebar item shows.
 | `icon` | `IconName?` | Its icon. Defaults to a download arrow. |
 | `busy` | `boolean?` | Shows a spinner and disables it. |
 | `pressed` | `boolean?` | Shows it pressed. |
+| `variant` | `TitlebarItemVariant?` | How it draws. Defaults to `pill`. Since 1.14. |
 
 ### TitlebarItemSpec
 
@@ -3411,7 +3490,8 @@ What a slot's render receives.
 | `compact` | `boolean?` | `session.header`: the title needs the room, so draw the compact form. |
 | `shown` | `boolean?` | `session.location.menu`: the menu is open. |
 | `pane` | `string?` | New tab slots: the pane (`side`, `split`, or `bottom`). |
-| `width` | `number?` | New tab slots: the pane's available width in points. |
+| `width` | `number?` | New tab slots: the pane's available width in points. `window.background`: the window's width. `window.draft.wordmark`: the panel width. |
+| `height` | `number?` | `window.background`: the window's available height in points. Since 1.15. |
 | `focusToken` | `number?` | New tab slots: incremented when the user explicitly asked for this New tab, so its first field takes focus once. |
 
 ### SlotSpec
@@ -3568,6 +3648,7 @@ Popover content, opened with `Popover:Open` or `ui.flyoutRow`. The host owns pla
 | `id` | `string` | Its id within the plugin. |
 | `title` | `string?` | Its heading and accessible name. |
 | `width` | `number?` | Its width in points. |
+| `surface` | `boolean?` | The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own. Since 1.15. |
 | `render` | `(view: View, props: PopoverProps) -> UiNode?` | Draws its content. |
 
 ### McpToolSpec

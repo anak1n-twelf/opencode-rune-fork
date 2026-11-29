@@ -81,15 +81,17 @@ fn dialog<S: PickerHost>(s: &S, p: &Pal) -> El {
         .on_input_change(|s: &mut S, _: &mut Tx| s.pickers_mut().query_changed())
         .on_input_key(|s: &mut S, ev, tx| s.picker_key(ev, tx) || s.picker_search_key(ev, tx));
     let trailing: Vec<El> = s.picker_model_actions().into_iter().map(|a| model_action::<S>(p, a)).collect();
-    col()
-        .key("picker-model")
-        .role("dialog")
-        .label_static(opencode_i18n::t!("dialog.model.select.title"))
-        .w_full()
-        .shrink()
-        .min_h(0.0)
-        .radius(LIST.radius())
-        .fill(p.bg_base)
+    opencode_ui::style::overlay_surface(
+        col()
+            .key("picker-model")
+            .role("dialog")
+            .label_static(opencode_i18n::t!("dialog.model.select.title"))
+            .w_full()
+            .shrink()
+            .min_h(0.0)
+            .radius(LIST.radius()),
+        p,
+    )
         .elevate(p.overlay)
         .clip_soft(0.0)
         .transition(Transition::none())

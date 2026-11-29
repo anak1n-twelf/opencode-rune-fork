@@ -58,6 +58,50 @@ pub fn hover(s: &mut App, key: &'static str, inside: bool, busy: bool, tx: &mut 
     tx.animated();
 }
 
+/// A titlebar item in the `icon` variant: the shell's quiet icon button (the sidebar toggle's
+/// look: `side` square, 6 radius, a fill only on hover, press or `pressed`), its label as the
+/// tooltip and `title` as its accessible name.
+#[allow(clippy::too_many_arguments)]
+pub fn icon_item(
+    p: &Pal,
+    key: &'static str,
+    title: String,
+    label: String,
+    glyph: &'static rune::Icon,
+    side: f32,
+    busy: bool,
+    pressed: bool,
+    press: Option<impl Fn(&mut App, &mut Tx) + 'static>,
+) -> El {
+    let inner = if busy {
+        rune_kit::Loader::new().size(12.0).color(p.icon_muted).build(crate::palette::kit(p))
+    } else {
+        rune::icon(glyph, 16.0).color(p.icon_muted)
+    };
+    let mut button = el()
+        .key(format!("plugin-titlebar-{key}"))
+        .role("button")
+        .label(title)
+        .help(label)
+        .size(side, side)
+        .radius(6.0)
+        .focus_inset(p)
+        .center()
+        .hover(p.hover)
+        .press(p.pressed)
+        .no_window_drag()
+        .child(inner);
+    if pressed {
+        button = button.fill(p.pressed);
+    }
+    if busy {
+        button = button.layer_opacity(0.6).disabled(true);
+    } else if let Some(press) = press {
+        button = button.on_press_tx(press);
+    }
+    button
+}
+
 /// `pill` as a titlebar (`vertical` false) or sidebar footer item; a press runs `press`.
 pub fn view(app: &App, p: &Pal, vertical: bool, pill: Pill, press: Option<impl Fn(&mut App, &mut Tx) + 'static>) -> El {
     let k = &app.diag.knobs;

@@ -77,6 +77,8 @@ pub enum Request {
     NewDraft { directory: String, prompt: String },
     /// A draft on a listed server (`Layout:OpenDraft`); `server` None for the window's.
     OpenDraft { server: Option<String>, directory: String, prompt: String },
+    /// A session in its own tab (`Layout:OpenSession`); `server` None for the window's.
+    OpenSession { server: Option<String>, session: String },
     /// A folder on a server to open a draft in (`Layout:OpenProject`).
     OpenProject { server: String, title: String },
     RunCommand { id: String, input: Option<String> },
@@ -87,6 +89,12 @@ pub enum Request {
     /// `session`: the notification's session, which a mute silences.
     Notify { title: String, body: String, session: Option<String> },
     Menu { anchor: String, menu: crate::popup::Menu, done: rune_luau::Completer },
+    /// System:PickFileAsync: the native picker and the Lua call waiting for its answer.
+    PickFile { title: String, accept: Vec<String>, done: rune_luau::Completer },
+    /// A plugin shell material request (`Appearance:Apply`).
+    Appearance(opencode_plugin_spec::AppearanceState),
+    /// Restore the shipped opaque shell (`Appearance:Reset`).
+    AppearanceReset,
     /// A developer tool (`Diagnostics:Set`).
     Dev { name: String, value: rune_luau::Data },
     /// A server source's list changed: the app checks the health of servers that came up.

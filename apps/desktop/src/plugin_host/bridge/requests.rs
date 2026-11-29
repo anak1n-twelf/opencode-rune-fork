@@ -178,6 +178,49 @@ fn apply(app: &mut App, plugin: &std::rc::Rc<str>, request: Request, tx: &mut Tx
             app.composer.replace_text(prompt);
             tx.settle();
         }
+        Request::OpenSession { server, session } => {
+            let key = match server.as_deref() {
+                None => crate::servers::runtime::active(app).clone(),
+                Some(opencode_kit::servers::ServerScope::LOCAL) => opencode_kit::servers::ServerKey::sidecar(),
+                Some(key) => opencode_kit::servers::ServerKey::new(key),
+            };
+            if session.is_empty() || !crate::servers::runtime::listed().iter().any(|l| l.key == key) {
+                return;
+            }
+            app.close_settings();
+            if key != *crate::servers::runtime::active(app) {
+                crate::servers::runtime::switch(app, &key);
+            }
+            // As picking it in Search sessions or an automation's session row does.
+            app.open(&session, tx);
+        }
+        Request::Appearance(state) => {
+            crate::plugin_host::appearance::apply(app, state);
+            tx.instant();
+        }
+        Request::AppearanceReset => {
+            crate::plugin_host::appearance::reset(app);
+            tx.instant();
+        }
+        Request::PickFile { title, accept, done } => {
+            let mut options = rune::FileDialogOptions { title, ..Default::default() };
+            if !accept.is_empty() {
+                let refs: Vec<&str> = accept.iter().map(String::as_str).collect();
+                options = options.filter("Files", &refs);
+            }
+            tx.open_file(options, move |_: &mut App, result, _: &mut Tx| {
+                let answer = match result {
+                    Ok(Some(path)) => crate::plugin_host::services::map([
+                        ("path", Data::String(path.display().to_string())),
+                        ("size", Data::Number(std::fs::metadata(&path).map_or(0.0, |m| m.len() as f64))),
+                        ("error", Data::Nil),
+                    ]),
+                    Ok(None) => crate::plugin_host::services::map([("path", Data::Nil), ("size", Data::Nil), ("error", Data::Nil)]),
+                    Err(error) => crate::plugin_host::services::map([("path", Data::Nil), ("size", Data::Nil), ("error", Data::String(error.to_string()))]),
+                };
+                done.complete(answer);
+            });
+        }
         Request::OpenProject { server, title } => super::project_request::request(app, server, title, tx),
         Request::RunCommand { id, input } => match (id.strip_prefix("server:"), input) {
             (Some(key), _) => crate::plugin_host::connect_server(app, key, tx),

@@ -605,9 +605,13 @@ pub fn picker<H: NewWorktreeHost + 'static>(s: &H, p: &Pal) -> Option<[El; 2]> {
         );
     }
     // `w-[243px] rounded-lg bg-layer-01`, `--v2-elevation-floating`, 4 pt under the trigger.
-    let surface = col()
-        .key("branch-picker").role("dialog").label_static(opencode_i18n::t!("rune.branch.choose"))
-        .w(243.0).radius(8.0).fill(p.layer1).elevate(p.floating).clip_soft(0.0)
+    let surface = opencode_ui::style::overlay_surface(
+        col()
+            .key("branch-picker").role("dialog").label_static(opencode_i18n::t!("rune.branch.choose"))
+            .w(243.0).radius(8.0),
+        p,
+    )
+        .elevate(p.floating).clip_soft(0.0)
         .transition(Transition::none()).motion(rune::Spring::NONE)
         .on_press(|_: &mut H| {})
         .child(search)

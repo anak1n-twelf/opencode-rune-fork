@@ -2,9 +2,13 @@
 //! `settingsRow`, `settingsList`, `flyoutRow`, `dialogHeader`, `markdown`, `genUi`, `image`,
 //! `video`). `App`-independent UI primitives live in `opencode_plugin_runtime::ui_nodes`.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use opencode_plugin_runtime::ui_nodes::{self, dir, named_icon, text_style};
 use opencode_ui::popup::MenuButton as _;
-use rune::{El, TextStyle, Tx, el, row, text};
+use session_view::focus::FocusExt;
+use rune::{Drag, El, Key, KeyEvent, Phase, TextStyle, Tx, el, row, text};
 use rune_luau::{Data, HostNode, NodeArgs};
 
 use crate::App;
@@ -21,6 +25,7 @@ pub fn all() -> Vec<HostNode> {
         ui_nodes::node("video", services::images::video_node),
         ui_nodes::node("shimmer", shimmer),
         ui_nodes::node("switch", switch),
+        ui_nodes::node("slider", slider),
         ui_nodes::node("select", select),
         ui_nodes::node("field", field),
         ui_nodes::node("pill", pill),
@@ -49,7 +54,7 @@ fn gen_ui(a: &mut NodeArgs) -> Result<El, String> {
 }
 
 fn p(a: &NodeArgs) -> Pal {
-    *pal(a.dark())
+    super::palette(*pal(a.dark()))
 }
 
 fn shimmer(a: &mut NodeArgs) -> Result<El, String> {
@@ -111,6 +116,77 @@ fn select(a: &mut NodeArgs) -> Result<El, String> {
         });
     });
     Ok(trigger)
+}
+
+/// ui.slider: the host's range control. The track uses grow factors so it lays out at any
+/// width; the gesture reads the laid-out width to turn the pointer's local x into a value.
+fn slider(a: &mut NodeArgs) -> Result<El, String> {
+    let pal = p(a);
+    let min = a.number("min").unwrap_or(0.0);
+    let max = a.number("max").unwrap_or(100.0);
+    let value = a.number("value").unwrap_or(min).clamp(min, max.max(min));
+    let step = a.number("step").filter(|s| *s > 0.0).unwrap_or(1.0).max(f64::EPSILON);
+    let disabled = a.flag("disabled");
+    let key = a.string("key").unwrap_or("slider").to_owned();
+    let label = a.string("label").unwrap_or_default();
+    let width = Rc::new(Cell::new(a.number("w").filter(|w| *w > 0.0).unwrap_or(160.0) as f32));
+    let change = a.press_later("onChange");
+    let span = (max - min).max(f64::EPSILON);
+    let share = ((value - min) / span).clamp(0.0, 1.0) as f32;
+    let quantize = move |raw: f64| {
+        let stepped = ((raw - min) / step).round() * step + min;
+        stepped.clamp(min, max)
+    };
+    let emit = move |app: &mut App, tx: &mut Tx, next: f64| {
+        let next = quantize(next);
+        tx.instant();
+        if let Some(cb) = &change {
+            cb.run(app, tx, vec![("value", Data::Number(next))]);
+        }
+        bump();
+    };
+    let mut track = row()
+        .key(key.clone())
+        .w_full()
+        .h(20.0)
+        .center_y()
+        .role("slider")
+        .label(label)
+        .focusable(true)
+        .focus_inset(&pal)
+        .child(el().key("slider-fill").grow(share.max(0.0001)).h(4.0).radius(2.0).fill(pal.accent))
+        .child(el().key("slider-knob").size(12.0, 12.0).radius(6.0).fill(rune::Color::WHITE))
+        .child(el().key("slider-track").grow((1.0 - share).max(0.0001)).h(4.0).radius(2.0).fill(pal.border_muted));
+    if disabled {
+        return Ok(track.disabled(true).layer_opacity(0.5));
+    }
+    let laid = width.clone();
+    track = track.on_layout_tx(move |_: &mut App, rect, _: &mut Tx| {
+        laid.set((rect[2] - rect[0]).max(1.0));
+    });
+    let drag_width = width.clone();
+    let drag_emit = emit.clone();
+    track = track.on_drag(move |app: &mut App, d: &mut Drag, tx: &mut Tx| {
+        if d.phase == Phase::Up {
+            return;
+        }
+        let w = drag_width.get().max(1.0);
+        let next = min + (d.x as f64 / w as f64).clamp(0.0, 1.0) * span;
+        drag_emit(app, tx, next);
+    });
+    let key_emit = emit.clone();
+    track = track.on_key(move |app: &mut App, ev: &KeyEvent, tx: &mut Tx| {
+        let next = match ev.key {
+            Key::Left | Key::Down => value - step,
+            Key::Right | Key::Up => value + step,
+            Key::Home => min,
+            Key::End => max,
+            _ => return false,
+        };
+        key_emit(app, tx, next);
+        true
+    });
+    Ok(track)
 }
 
 fn switch(a: &mut NodeArgs) -> Result<El, String> {

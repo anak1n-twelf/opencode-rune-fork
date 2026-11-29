@@ -339,7 +339,7 @@ pub fn narrow_version(app: &App, session: &str) -> (Vec<String>, u64) {
 /// narrow Changes view, its children at its header's start.
 pub fn view(a: &mut NodeArgs) -> Result<El, String> {
     cx::with_app(|app| {
-        let pal = p(a);
+        let base = p(a); let mut pal = crate::plugin_host::appearance::panel_palette(app, &base); pal.bg_base = rune::Color::TRANSPARENT; pal.code_bg = base.bg_base.alpha(0.42);
         let sid = handle_field(a, "diff", "sessionId").ok_or("ui.diffView needs a diff from Diff:Open")?;
         let mode = if a.string("mode") == Some("unified") { DiffMode::Unified } else { DiffMode::Split };
         let expand = if a.flag("expand") { ExpandMode::Expand } else { ExpandMode::Collapse };

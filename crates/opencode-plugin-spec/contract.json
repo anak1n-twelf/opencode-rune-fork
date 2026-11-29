@@ -1,6 +1,6 @@
 {
   "$comment": "The OpenCode plugin contract: the single source of truth for plugin types, the plugin.toml schema, the selene std, the API docs and the host's Rust decoders. Edit this file, then run `cargo run -p opencode-plugin-spec -- --write`. Type strings use Luau syntax; `integer` is a whole number (Luau `number`).",
-  "contract": "1.13",
+  "contract": "1.15",
   "versioning": {
     "format": "MAJOR.MINOR",
     "rules": [
@@ -92,6 +92,17 @@
       { "value": "danger", "doc": "Failed or blocked." },
       { "value": "accent", "doc": "Under way, in the accent color." }
     ] },
+    { "name": "TitlebarItemVariant", "rust": true, "doc": "How a titlebar item draws. Since 1.14.", "values": [
+      { "value": "pill", "since": "1.14", "doc": "The round tinted pill that grows to show its label on hover. The default." },
+      { "value": "icon", "since": "1.14", "doc": "A quiet icon button with its label as the tooltip. In the sidebar's footer, icon items line up in one row." }
+    ] },
+    { "name": "AppearanceSection", "rust": true, "doc": "A host surface whose transparency a plugin may set. Since 1.15.", "values": [
+      { "value": "sidebar", "doc": "The window sidebar and title bar." },
+      { "value": "chat", "doc": "The conversation or home panel." },
+      { "value": "composer", "doc": "The prompt composer." },
+      { "value": "right", "doc": "The side and bottom panels." },
+      { "value": "panels", "doc": "Menus, dialogs and settings." }
+    ] },
     { "name": "ToastVariant", "rust": true, "doc": "A toast's tone.", "values": [
       { "value": "default", "doc": "Neutral information." },
       { "value": "success", "doc": "Something finished. Shows a check icon unless the toast sets `icon`." },
@@ -127,11 +138,15 @@
     ] },
     { "name": "SlotName", "rust": true, "doc": "A fixed place in the app's shell that a slot fills.", "values": [
       { "value": "window.bottom", "doc": "A full-width strip under the window content, above toasts." },
+      { "value": "window.background", "since": "1.15", "doc": "A layer behind the whole window shell. Its props carry the available `width` and `height` in points." },
+      { "value": "window.draft.wordmark", "since": "1.15", "doc": "The new-session wordmark area. A non-empty contribution replaces the shipped wordmark; its props carry the panel width." },
+      { "value": "window.draft.wordmark.above", "since": "1.15", "doc": "Above the new-session wordmark: the shipped wordmark stays, and a non-empty contribution is drawn over it. Its props carry the panel width." },
       { "value": "session.header", "doc": "The end of the session header, before the usage numbers." },
       { "value": "session.location.menu", "doc": "Rows in the session's project and location menu." },
       { "value": "session.panel.end", "doc": "The actions after the side panel's tabs." },
       { "value": "session.panel.new", "doc": "The top of the side panel's New tab view, above its launchers." },
-      { "value": "session.panel.new.list", "doc": "Below the launchers of the side panel's New tab view, before Recently closed." }
+      { "value": "session.panel.new.list", "doc": "Below the launchers of the side panel's New tab view, before Recently closed." },
+      { "value": "sidebar.footer", "since": "1.14", "doc": "The foot of the window's sidebar, above the titlebar items it lists, in side tabs and the inbox. Its props carry the routed session's `sessionId` and `directory` when one shows." }
     ] },
     { "name": "HostSettingsPage", "rust": true, "doc": "A host settings page a settings page can add a section to.", "values": [
       { "value": "general", "doc": "Settings › General." },
@@ -617,6 +632,7 @@
       { "name": "image", "type": "ImageId?", "doc": "The image, from the `Images` service or an `Async` render." },
       { "name": "src", "type": "string?", "doc": "Instead of `image`: the source `Images:Load` takes (a URL, a server path, a data URL or a file of the plugin's folder)." },
       { "name": "fit", "type": "ImageFit?", "doc": "How it fills its box." },
+      { "name": "rotation", "type": "number?", "since": "1.15", "doc": "Clockwise rotation in degrees around the image centre." },
       { "name": "radius", "type": "number?", "doc": "Corner radius." },
       { "name": "placeholder", "type": "Color?", "doc": "The fill under the image: shown while it loads and through its transparent pixels." },
       { "name": "fadeIn", "type": "boolean?", "doc": "Accepted for compatibility. Loaded images appear immediately." },
@@ -668,6 +684,28 @@
       { "name": "checked", "type": "boolean", "doc": "On." },
       { "name": "disabled", "type": "boolean?", "doc": "Cannot change." },
       { "name": "onChange", "type": "UiHandler?", "doc": "Runs with the new state in `event.checked`." }
+    ] },
+    { "name": "UiSliderProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.slider` props: a draggable numeric range.", "fields": [
+      { "name": "value", "type": "number", "doc": "The current value." },
+      { "name": "min", "type": "number", "doc": "The minimum value." },
+      { "name": "max", "type": "number", "doc": "The maximum value." },
+      { "name": "step", "type": "number?", "since": "1.15", "doc": "The increment. Defaults to 1." },
+      { "name": "disabled", "type": "boolean?", "doc": "Cannot change." },
+      { "name": "onChange", "type": "UiHandler?", "since": "1.15", "doc": "Runs with the new value in `event.value`." }
+    ] },
+    { "name": "FilePickResult", "kind": "record", "rust": true, "doc": "The answer from `System:PickFileAsync`.", "fields": [
+      { "name": "path", "type": "string?", "doc": "The picked absolute path, or nil when cancelled." },
+      { "name": "size", "type": "number?", "since": "1.15", "doc": "The picked file's size in bytes, when it has one." },
+      { "name": "error", "type": "string?", "doc": "Why the picker failed, when it did." }
+    ] },
+    { "name": "AppearanceState", "kind": "record", "rust": true, "doc": "Transparency and material settings for the host shell. Values are percentages from 0 to 100.", "fields": [
+      { "name": "sidebar", "type": "number", "doc": "How much background shows through the sidebar and title bar." },
+      { "name": "chat", "type": "number", "doc": "How much background shows through the conversation or home panel." },
+      { "name": "composer", "type": "number", "doc": "How much background shows through the composer." },
+      { "name": "right", "type": "number", "doc": "How much background shows through side and bottom panels." },
+      { "name": "panels", "type": "number", "doc": "How much background shows through menus, dialogs and settings." },
+      { "name": "blur", "type": "number", "doc": "Backdrop blur in points, 0 to 40." },
+      { "name": "glass", "type": "boolean", "doc": "Whether glass edges and elevation are enabled." }
     ] },
     { "name": "UiCheckboxProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.checkbox` props: Desktop's compact checkbox (`Checkbox appearance=\"compact\"`) with its label.", "fields": [
       { "name": "text", "type": "string", "doc": "The label, beside the box." },
@@ -1569,7 +1607,8 @@
       { "name": "title", "type": "string?", "doc": "The accessible name, when it differs from the label." },
       { "name": "icon", "type": "IconName?", "doc": "Its icon. Defaults to a download arrow." },
       { "name": "busy", "type": "boolean?", "doc": "Shows a spinner and disables it." },
-      { "name": "pressed", "type": "boolean?", "doc": "Shows it pressed." }
+      { "name": "pressed", "type": "boolean?", "doc": "Shows it pressed." },
+      { "name": "variant", "type": "TitlebarItemVariant?", "since": "1.14", "doc": "How it draws. Defaults to `pill`." }
     ] },
     { "name": "TitlebarItemSpec", "kind": "record", "rust": true, "official": "TitlebarItem", "doc": "A pill at the titlebar's end.", "fields": [
       { "name": "id", "type": "string", "doc": "Its id within the plugin." },
@@ -1628,7 +1667,8 @@
       { "name": "compact", "type": "boolean?", "doc": "`session.header`: the title needs the room, so draw the compact form." },
       { "name": "shown", "type": "boolean?", "doc": "`session.location.menu`: the menu is open." },
       { "name": "pane", "type": "string?", "doc": "New tab slots: the pane (`side`, `split`, or `bottom`)." },
-      { "name": "width", "type": "number?", "doc": "New tab slots: the pane's available width in points." },
+      { "name": "width", "type": "number?", "doc": "New tab slots: the pane's available width in points. `window.background`: the window's width. `window.draft.wordmark`: the panel width." },
+      { "name": "height", "type": "number?", "since": "1.15", "doc": "`window.background`: the window's available height in points." },
       { "name": "focusToken", "type": "integer?", "doc": "New tab slots: incremented when the user explicitly asked for this New tab, so its first field takes focus once." }
     ] },
     { "name": "SlotSpec", "kind": "record", "rust": true, "official": "Slot", "doc": "Content for one of the shell's slots.", "fields": [
@@ -1715,6 +1755,7 @@
       { "name": "id", "type": "string", "doc": "Its id within the plugin." },
       { "name": "title", "type": "string?", "doc": "Its heading and accessible name." },
       { "name": "width", "type": "number?", "doc": "Its width in points." },
+      { "name": "surface", "type": "boolean?", "since": "1.15", "doc": "The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own." },
       { "name": "render", "type": "(view: View, props: PopoverProps) -> UiNode?", "doc": "Draws its content." }
     ] },
     { "name": "McpToolSpec", "kind": "record", "rust": true, "official": "McpTool", "doc": "A tool on the app's client MCP server, named `<plugin>_<name>`.", "fields": [
@@ -1857,6 +1898,7 @@
       { "name": "OpenDrawerView", "kind": "method", "sig": "(title: string, data: { [string]: any }?) -> ()", "doc": "From a `drawer` kind panel's view in a narrow window's More drawer: shows a nested view in the drawer in its place (Desktop's `useDrawer().open`), with a back button named after the panel's view. The panel's render draws it, with `props.drawer` set to `data`. Does nothing elsewhere." },
       { "name": "RegionOpen", "kind": "method", "sig": "(sessionId: string?) -> boolean", "doc": "A session's side region is open. Defaults to the routed session." },
       { "name": "RegionFocused", "kind": "method", "sig": "() -> boolean", "doc": "The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region." },
+      { "name": "OpenSession", "kind": "method", "sig": "(sessionId: string, serverKey: string?) -> ()", "since": "1.14", "doc": "Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed." },
       { "name": "Focus", "kind": "method", "sig": "(key: string) -> ()", "since": "1.7", "doc": "Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button." }
     ] },
     { "name": "Links", "halves": ["window"], "doc": "Routes local links to the plugins that handle them.", "members": [
@@ -1886,6 +1928,10 @@
       { "name": "DownloadsDir", "kind": "method", "sig": "() -> string?", "doc": "The folder the app saves downloads to." },
       { "name": "LocaleChanged", "kind": "signal", "payload": "string", "doc": "Fires with the new interface language." }
     ] },
+    { "name": "Appearance", "halves": ["window"], "doc": "Changes how much of the window background shows through the host shell. Since 1.15.", "members": [
+      { "name": "Apply", "kind": "method", "sig": "(state: AppearanceState) -> ()", "doc": "Applies a complete shell appearance. The host clamps every value to its safe range." },
+      { "name": "Reset", "kind": "method", "sig": "() -> ()", "doc": "Restores the shell shipped opaque appearance." }
+    ] },
     { "name": "System", "halves": ["window", "app"], "doc": "The clipboard, the system browser and file manager, and the clock.", "members": [
       { "name": "CopyText", "kind": "method", "sig": "(text: string) -> ()", "doc": "Puts text on the clipboard." },
       { "name": "OpenExternal", "kind": "method", "sig": "(url: string) -> ()", "doc": "Opens a URL in the system's browser." },
@@ -1893,7 +1939,8 @@
       { "name": "Now", "kind": "method", "sig": "() -> number", "doc": "The wall clock in milliseconds since the Unix epoch." },
       { "name": "UtcOffset", "kind": "method", "sig": "(ms: number) -> number", "doc": "The local time zone's offset from UTC in seconds, at that time." },
       { "name": "FreePort", "kind": "method", "sig": "() -> number?", "doc": "A TCP port nothing listens on now on the loopback address, for a server or tunnel a plugin starts. Nil when the system has none." },
-      { "name": "RandomId", "kind": "method", "sig": "() -> string", "doc": "A random version 4 UUID from the system's secure source, for passwords and tokens." }
+      { "name": "RandomId", "kind": "method", "sig": "() -> string", "doc": "A random version 4 UUID from the system's secure source, for passwords and tokens." },
+      { "name": "PickFileAsync", "kind": "method", "sig": "(title: string?, accept: { string }?) -> FilePickResult", "yields": true, "since": "1.15", "doc": "Opens the system file picker and yields until it closes. `accept` is a list of extensions without the dot, such as `{ \"png\", \"jpg\" }`. Cancelling returns a nil path." }
     ] },
     { "name": "Notifications", "halves": ["window", "app"], "doc": "System notifications that follow the user's notification settings.", "members": [
       { "name": "Notify", "kind": "method", "sig": "(spec: NotificationSpec) -> ()", "doc": "Shows a notification when the window is not in front." }
@@ -1979,6 +2026,7 @@
     ] },
     { "name": "Images", "halves": ["window"], "doc": "Images for `ui.image`: loaded from a source or handed over, decoded off the UI thread by the window's image cache (PNG and APNG, JPEG, GIF, WebP, BMP, ICO, AVIF, ICNS and SVG).", "members": [
       { "name": "Load", "kind": "method", "sig": "(src: string) -> ImageId", "doc": "The image at `src`, loading off the UI thread: an `https:` or `http:` URL, fetched as a browser loads an image (no credentials, 15 s, at most 8 MB); a path from `/`, read from the window's server with its sign-in (`/api/...`); a `data:` URL; or a file of the plugin's own folder by its relative path (`icons/logo.svg`). The same source is the same image, and its state is shared: one that failed fails again at once. `Images:State` says where it stands." },
+      { "name": "LoadLocal", "kind": "method", "sig": "(path: string) -> ImageId", "doc": "A local image file chosen by the user, read off the UI thread. Absolute paths only, ordinary files up to 16 MiB. Use for wallpaper picked with System:PickFileAsync." },
       { "name": "State", "kind": "method", "sig": "(image: ImageId) -> ImageState", "doc": "Where the image stands. Read in a render, it redraws as the image lands or fails." },
       { "name": "VideoFailed", "kind": "method", "sig": "(src: string) -> boolean", "doc": "Whether the `ui.video` playing `src` can't play: its box then shows what's behind it. Read in a render, it redraws when the clip fails; a render memoized with `view:Memo` should put it in the memo's version, as with `Images:State`." },
       { "name": "FromEncoded", "kind": "method", "sig": "(data: buffer | string) -> ImageId?", "doc": "A PNG, JPEG, GIF or WebP image, decoded off the UI thread. Nil when refused." },
@@ -2021,6 +2069,7 @@
     { "name": "button", "category": "control", "sig": "(props: UiButtonProps) -> UiNode", "props": "UiButtonProps", "doc": "The app's own button." },
     { "name": "iconButton", "category": "control", "sig": "(props: UiIconButtonProps) -> UiNode", "props": "UiIconButtonProps", "doc": "The app's own icon button." },
     { "name": "switch", "category": "control", "sig": "(props: UiSwitchProps) -> UiNode", "props": "UiSwitchProps", "doc": "The app's own switch." },
+    { "name": "slider", "category": "control", "sig": "(props: UiSliderProps) -> UiNode", "props": "UiSliderProps", "doc": "A draggable numeric range. Arrow keys move by one step; Home and End jump to the limits." },
     { "name": "checkbox", "category": "control", "since": "1.7", "sig": "(props: UiCheckboxProps) -> UiNode", "props": "UiCheckboxProps", "doc": "Desktop's compact checkbox with its label." },
     { "name": "radio", "category": "control", "sig": "(props: UiRadioProps) -> UiNode", "props": "UiRadioProps", "doc": "A radio row." },
     { "name": "field", "category": "control", "sig": "(props: UiFieldProps) -> UiNode", "props": "UiFieldProps", "doc": "The app's own text field." },

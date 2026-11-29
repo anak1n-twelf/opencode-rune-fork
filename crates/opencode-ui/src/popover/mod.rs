@@ -89,12 +89,14 @@ pub fn lit(p: &Pal, on: bool) -> Color {
 /// The surface: fill, Desktop's floating elevation (`menu-v2`'s `box-shadow`) and corners. It takes presses on its own
 /// empty space, so they don't reach the dismiss layer under it.
 pub fn surface<S: 'static>(p: &Pal, look: Look, key: impl Into<String>, label: impl Into<String>) -> El {
-    col()
-        .key(key)
-        .role("menu")
-        .label(label)
-        .radius(look.radius())
-        .fill(p.layer1)
+    crate::style::overlay_surface(
+        col()
+            .key(key)
+            .role("menu")
+            .label(label)
+            .radius(look.radius()),
+        p,
+    )
         .elevate(p.floating)
         .transition(Transition::none())
         // Its height and rows follow a filter in the keystroke, and what it holds comes and goes

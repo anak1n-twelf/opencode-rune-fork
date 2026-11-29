@@ -431,7 +431,7 @@ pub fn request_dock<S: ComposerHost>(s: &S, p: &Pal) -> Option<El> {
         box_el
     } else {
         let underlay = if s.composer_border_underlay() { box_el.box_shadow(Pal::ring_out(p.bg_base)) } else { box_el };
-        underlay.fill(composer_fill(p)).elevate(p.raised).clip_soft(0.0)
+        crate::style::composer_surface(underlay, p).elevate(p.raised).clip_soft(0.0)
     };
     Some(box_el.children(face))
 }
@@ -508,7 +508,7 @@ pub fn composer_in<S: ComposerHost>(s: &S, p: &Pal, scope: &str) -> El {
         box_el
     } else {
         let underlay = if s.composer_border_underlay() { box_el.box_shadow(Pal::ring_out(p.bg_base)) } else { box_el };
-        underlay.fill(composer_fill(p)).elevate(p.raised).clip_soft(0.0)
+        crate::style::composer_surface(underlay, p).elevate(p.raised).clip_soft(0.0)
     };
     let held = s.composer_held_height();
     let box_el = match held {

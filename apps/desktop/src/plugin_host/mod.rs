@@ -18,6 +18,7 @@
 //!   plugins ask about, and their images; processes ([`process`]) and background work ([`tasks`])
 //!   off the app's thread; icons and strings interned for Rune's `&'static` data ([`icons`]).
 
+pub mod appearance;
 pub(crate) mod bridge;
 pub mod native;
 pub(crate) mod runtime;
@@ -62,7 +63,7 @@ pub use sources::{Origin, Tier};
 pub use surfaces::{
     dialog_card, dialog_view_in, file_viewer, has_live_settings_section, pill_views, popover_view, settings_page,
     settings_page_actions, settings_page_icon, settings_page_ids, settings_page_key, settings_page_title,
-    settings_pages, sidebar_items, slot, slot_with, titlebar_items,
+    settings_pages, sidebar_items, slot, slot_sized, slot_with, titlebar_items,
 };
 pub use trust::dialog as trust_dialog;
 pub use ui::view::settings_section;

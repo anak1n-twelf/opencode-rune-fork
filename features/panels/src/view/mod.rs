@@ -110,8 +110,11 @@ pub fn side_region<H: PanelsHost + 'static>(
     let laid_w = host.side().laid_w.get();
     let scale = cx.env().scale;
     let chrome = host.panel_chrome();
+    let panel = host.panel_palette(p);
+    let (panel_fill, panel_blur) = host.panel_material(p);
     let inputs = (
         (p.theme, p.generation, p.dark),
+        (panel_fill, panel_blur.to_bits(), panel.bg_base, panel.bg_deep, panel.layer1, panel.code_bg, host.panel_glass()),
         opencode_i18n::locale().id(),
         (chrome.top.to_bits(), chrome.foot.to_bits(), chrome.stamp),
         laid_w.to_bits(),
@@ -180,7 +183,7 @@ fn side_region_in<H: PanelsHost + 'static>(
     if on_session {
         // Mount the card's frame with the column: its border follows the same track even on the
         // first open. At zero opacity no body, plugin output or row layout is needed.
-        let mut card = card_frame(p, w)
+        let mut card = card_frame(host, p, w)
             .key("side-panel")
             .role("region")
             .label_static(opencode_i18n::t!("session.panel.reviewAndFiles"))
@@ -209,14 +212,17 @@ pub fn story_card<H: PanelsHost + 'static>(host: &H, p: &Pal, width: f32, height
     let Some(reg) = resolve_side_region(host) else {
         return el().key("side-panel").size(width, height);
     };
-    card_frame(p, width)
+    card_frame(host, p, width)
         .child(region_body(host, p, &reg, width, height, 2.0))
         .key("side-panel")
         .size(width, height)
 }
 
-fn card_frame(p: &Pal, width: f32) -> El {
-    col().w(width).radius(10.0).fill(p.bg_base).elevate(p.raised)
+fn card_frame<H: PanelsHost + 'static>(host: &H, p: &Pal, width: f32) -> El {
+    let (fill, blur) = host.panel_material(p);
+    let card = col().w(width).radius(10.0).fill(fill).elevate(p.raised);
+    let card = if blur > 0.0 { card.backdrop_blur(blur) } else { card };
+    if host.panel_glass() { opencode_ui::style::glass_edges(card, p, false) } else { card }
 }
 
 fn region_body<H: PanelsHost + 'static>(
@@ -231,6 +237,7 @@ fn region_body<H: PanelsHost + 'static>(
     // they glide with it instead (`App::toggle_sidebar`): what keeps to the start rides the edge,
     // what keeps to the end stays, as Desktop's holdLandingWidth "blocks" does (`screen.tsx:171`).
     let flying = host.side().edge_flight.is_flying();
+    let panel = host.panel_palette(p);
     let panes = visible_side_panes(host, reg);
     let split_h = (col_h * (1.0 - split_ratio(host))).round();
 
@@ -250,7 +257,7 @@ fn region_body<H: PanelsHost + 'static>(
         } else {
             split_h
         };
-        let pane_el = pane_box(host, p, reg, pane, (width, ph), env_scale, idx == 0);
+        let pane_el = pane_box(host, &panel, reg, pane, (width, ph), env_scale, idx == 0);
         // The lower pane takes its height from the split, under a 1 px `border-base` rule.
         let sized = if idx == 0 {
             pane_el.grow(1.0).min_h(0.0)
@@ -258,13 +265,13 @@ fn region_body<H: PanelsHost + 'static>(
             col()
                 .w_full()
                 .h(split_h)
-                .child(el().w_full().h(1.0).fill(p.border))
+                .child(el().w_full().h(1.0).fill(panel.border))
                 .child(pane_el.grow(1.0).min_h(0.0))
         };
         body = body.child(sized);
     }
     if panes.len() > 1 {
-        body = body.child(split_handle(host, p, col_h, split_h));
+        body = body.child(split_handle(host, &panel, col_h, split_h));
     }
 
     if flying { body } else { body.instant_changes() }

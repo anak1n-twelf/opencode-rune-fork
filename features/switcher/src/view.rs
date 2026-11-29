@@ -303,14 +303,16 @@ fn scroll_box(s: &dyn SwitcherHost, scroll_h: f32) -> El {
 }
 
 fn build_dialog_card(p: &Pal, placeholder: &'static str, w: f32, total_h: f32, search: El, scroll: El) -> El {
-    col()
-        .key("switcher")
-        .role("dialog")
-        .label(placeholder)
-        .w(w)
-        .h(total_h)
-        .radius(12.0)
-        .fill(p.bg_base)
+    opencode_ui::style::overlay_surface(
+        col()
+            .key("switcher")
+            .role("dialog")
+            .label(placeholder)
+            .w(w)
+            .h(total_h)
+            .radius(12.0),
+        p,
+    )
         .elevate(p.overlay)
         .clip_soft(0.0)
         .transition(Transition::none())

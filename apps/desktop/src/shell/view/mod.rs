@@ -72,6 +72,7 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     crate::themes::set_raised_contrast(cx.system_increased_contrast());
     s.appearance_state.motion.note_system(cx.system_reduced_motion());
     let p = pal(s.dark(cx));
+    crate::plugin_host::appearance::sync(s, &p);
     // Pages draw in the app's scheme, as Desktop's follow its `nativeTheme.themeSource`.
     s.workspace_panes.browser.host.set_color_scheme(s.dark(cx));
     // Desktop's `(max-width: 767px)`: the shell's width, read once it crosses or while narrow.
@@ -205,11 +206,8 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     // The side region's width comes from the row's while it's open or sliding shut (it keeps the
     // last as the far end of a close's travel); shut, nothing reads it, so a resize runs no view.
     // Opening reads it fresh, in the frame it opens.
-    let win_w = if s.side_mounted() {
-        cx.layout_size("zoom").map_or(0.0, |[w, _]| w)
-    } else {
-        0.0
-    };
+    let win_size = cx.layout_size("zoom").unwrap_or([0.0, 0.0]);
+    let win_w = if s.side_mounted() { win_size[0] } else { 0.0 };
     let need_panel_sz = (!s.settings_open() && matches!(*s.route, Route::Draft(_) | Route::Home | Route::Automations)) || s.composer_ext.attach.drop.present();
     let panel_sz = if need_panel_sz {
         cx.layout_size("panel").map_or((0.0, 0.0), |[w, h]| (w, h))
@@ -248,7 +246,7 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .then(|| rune::region_with("titlebar", bar_inputs, || titlebar::titlebar(s, p, cx).unwrap_or_else(el)))
         .map(|bar| {
             // Settings › Bottom navigation moves a narrow window's row to its foot (`order-last`).
-            let band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).transition(rune::Transition::none()).child(bar);
+            let band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
             if chrome().bottom { band.pin(Some(0.0), None, Some(0.0), Some(0.0)) } else { band.pin(Some(0.0), Some(0.0), Some(0.0), None) }
         });
     let (band_below, band) = if switching { (band, None) } else { (None, band) };
@@ -260,9 +258,17 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     // `session/screen.tsx`'s frame: bg-base, 10 pt corners, `--v2-elevation-raised`. Its edge rides
     // the side region's flight by layout in Desktop too, on whole device pixels. Under a phone's
     // side insets the frame reaches the screen's edge and the page (`panel`) sits inside them.
+    let page_p = crate::plugin_host::appearance::page_palette(s, &p);
+    let settings_p = crate::plugin_host::appearance::settings_palette(s, &p);
     let surface = |frame: El| {
-        let frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top()).mr(inset).mb(8.0 + bottom_reserve + chrome().foot())
-            .radius(10.0).fill(p.bg_base).elevate(p.raised).clip_soft(0.0);
+        let section = if s.settings_open() { crate::plugin_host::appearance::Section::Panels } else { crate::plugin_host::appearance::Section::Chat };
+        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top()).mr(inset).mb(8.0 + bottom_reserve + chrome().foot())
+            .radius(10.0).fill(crate::plugin_host::appearance::tint(s, &p, p.bg_base, section)).elevate(p.raised).clip_soft(0.0);
+        let blur = crate::plugin_host::appearance::blur(s);
+        if blur > 0.0 {
+            frame = frame.backdrop_blur(blur);
+        }
+        frame = crate::plugin_host::appearance::edges(s, frame, p, false);
         if switching { frame.motion(GLIDE).raise() } else { frame.motion(crate::panels::view::SIDE_SPRING).motion_snaps() }
     };
     let page = col()
@@ -278,11 +284,11 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .on_drop_files(crate::dropzone::drop)
         .accepts_files(|path| !session_view::images::drag::is_own(path))
         .on_drop_hover(crate::dropzone::hover)
-        .child(if s.settings_open() { crate::settings::page(s, p, settings_sz) } else { match &*s.route {
-            Route::Home => home(s, p, [panel_sz.0, panel_sz.1], cx.layout_size("zoom").unwrap_or([0.0, 0.0])),
-            Route::Automations => crate::automations::view::page(s, p, [panel_sz.0, panel_sz.1]),
-            Route::Session { id, .. } => session_page(s, p, id),
-            Route::Draft(_) => draft_page(s, p, panel_sz.0),
+        .child(if s.settings_open() { crate::settings::page(s, &settings_p, settings_sz) } else { match &*s.route {
+            Route::Home => home(s, &page_p, [panel_sz.0, panel_sz.1], cx.layout_size("zoom").unwrap_or([0.0, 0.0])),
+            Route::Automations => crate::automations::view::page(s, &page_p, [panel_sz.0, panel_sz.1]),
+            Route::Session { id, .. } => session_page(s, &page_p, id),
+            Route::Draft(_) => draft_page(s, &page_p, panel_sz.0),
         } })
         .child(crate::dropzone::overlay(s, p, panel_sz));
     let panel = if inset_l + inset_r > 0.0 {
@@ -293,7 +299,7 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     let mut root = row()
         .key("window")
         .role("window")
-        .fill(p.bg_deep)
+        .fill(crate::plugin_host::appearance::window_fill(s, p))
         .w_full()
         .h_full();
     // Desktop keeps its route history in memory (`titlebar.tsx:206-213`, UP-116 #65129), so mouse
@@ -373,11 +379,13 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     // One shape whether the foot holds anything or not: a plugin filling its slot at idle (after
     // the first frames) mustn't move the window's tree under a new path, which mounts every
     // element afresh and puts each scroll view back on its start or end.
+    let background = crate::plugin_host::surfaces::background_slot(s, p, win_size[0], win_size[1]);
     let window = col()
         .key("window-column")
         .w_full()
         .h_full()
-        .fill(p.bg_deep)
+        .fill(crate::plugin_host::appearance::window_fill(s, p))
+        .children((!background.is_empty()).then(|| el().key("plugin-window-background").w_full().h_full().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).children(background)))
         .child(el().key("window-main").w_full().grow(1.0).min_h(0.0).child(root))
         .children((!bottom.is_empty()).then(|| col().key("plugin-window-bottom").w_full().children(bottom)))
         .children(touch_bar)

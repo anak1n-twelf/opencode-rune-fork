@@ -24,6 +24,7 @@ use rune::{KeyEvent, Tx};
 use rune_luau::{Data, HostNode, NodeArgs};
 
 use super::vm::Vmx;
+use crate::plugin_host::cx;
 use crate::App;
 use crate::palette::{Pal, pal};
 
@@ -54,7 +55,14 @@ pub fn on_key(app: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
 
 /// The palette a node draws in.
 pub(crate) fn p(a: &NodeArgs) -> Pal {
-    *pal(a.dark())
+    let default = *pal(a.dark());
+    let contextual = crate::plugin_host::ui::palette(default);
+    let panel_plugin = cx::rendering().is_some_and(|id| matches!(id.as_ref(), "review" | "file" | "terminal" | "browser" | "microsoft-office"));
+    if panel_plugin {
+        cx::with_app(|app| crate::plugin_host::appearance::panel_palette(app, &contextual)).unwrap_or(contextual)
+    } else {
+        contextual
+    }
 }
 
 /// An object handed to a plugin: `fields` as its own, `methods` under its metatable's `__index`,

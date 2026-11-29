@@ -59,6 +59,42 @@ pub struct UiPin {
 }
 impl_record!(UiPin, ["left", "top", "right", "bottom"], [], []);
 
+/// The answer from `System:PickFileAsync`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct FilePickResult {
+    /// The picked absolute path, or nil when cancelled.
+    pub path: Option<String>,
+    /// The picked file's size in bytes, when it has one.
+    pub size: Option<f64>,
+    /// Why the picker failed, when it did.
+    pub error: Option<String>,
+}
+impl_record!(FilePickResult, ["path", "size", "error"], [], []);
+
+/// Transparency and material settings for the host shell. Values are percentages from 0 to 100.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct AppearanceState {
+    /// How much background shows through the sidebar and title bar.
+    pub sidebar: f64,
+    /// How much background shows through the conversation or home panel.
+    pub chat: f64,
+    /// How much background shows through the composer.
+    pub composer: f64,
+    /// How much background shows through side and bottom panels.
+    pub right: f64,
+    /// How much background shows through menus, dialogs and settings.
+    pub panels: f64,
+    /// Backdrop blur in points, 0 to 40.
+    pub blur: f64,
+    /// Whether glass edges and elevation are enabled.
+    pub glass: bool,
+}
+impl_record!(AppearanceState, ["sidebar", "chat", "composer", "right", "panels", "blur", "glass"], [], []);
+
 /// One item of `ui.segmented`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1074,8 +1110,10 @@ pub struct TitlebarItemView {
     pub busy: Option<bool>,
     /// Shows it pressed.
     pub pressed: Option<bool>,
+    /// How it draws. Defaults to `pill`.
+    pub variant: Option<TitlebarItemVariant>,
 }
-impl_record!(TitlebarItemView, ["label", "title", "icon", "busy", "pressed"], [], []);
+impl_record!(TitlebarItemView, ["label", "title", "icon", "busy", "pressed", "variant"], [], []);
 
 /// One row of the menu a composer pill opens.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

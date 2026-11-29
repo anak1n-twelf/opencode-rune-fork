@@ -97,15 +97,17 @@ pub fn overlay<S: TimelineHost>(s: &S, p: &Pal, cx: &Cx<S>) -> Vec<El> {
                 })
                 .child(icon(&rune_theme_opencode::icons::CLOSE, 16.0).color(p.icon_muted)),
         );
-    let dialog = col()
-        .key("execute-dialog")
-        .role("dialog")
-        .label_static(opencode_i18n::t!("ui.tool.execute"))
-        .w(w)
-        .max_h(size.height(win_h))
-        // Large dialogs sit on bg-base with 12 pt corners (`dialog.css`).
-        .radius(12.0)
-        .fill(p.bg_base)
+    let dialog = opencode_ui::style::overlay_surface(
+        col()
+            .key("execute-dialog")
+            .role("dialog")
+            .label_static(opencode_i18n::t!("ui.tool.execute"))
+            .w(w)
+            .max_h(size.height(win_h))
+            // Large dialogs sit on bg-base with 12 pt corners (`dialog.css`).
+            .radius(12.0),
+        p,
+    )
         .elevate(p.overlay)
         .clip_rounded(12.0)
         .transition(Transition::none())

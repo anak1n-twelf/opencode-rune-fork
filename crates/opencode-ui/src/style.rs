@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use rune::{Anim, Color, Curve, Easing, El, Icon, LocalTime, TextHighlight, TextStyle, col, el, icon};
+use rune::{Anim, Color, Curve, Easing, El, Icon, LocalTime, Shadow, TextHighlight, TextStyle, col, el, icon};
 use rune_kit::MarkdownStyle;
 use rune_theme_opencode::icons as ic;
 
@@ -46,9 +46,81 @@ pub const DOCK_W: f32 = CONTENT_W + 2.0 * DOCK_SIDE;
 /// The new-session Easter egg's paddle grows out of the composer from this radius.
 pub const COMPOSER_RADIUS: f32 = 10.0;
 
-/// The composer surface's background fill: `layer1` in dark mode, `bg_base` in light mode.
-pub fn composer_fill(p: &Pal) -> Color {
+/// The composer surface's shipped background fill: layer1 in dark mode, bg_base in light mode
+/// (editor.tsx:248-254). A host may layer a translucent material over it.
+pub fn base_composer_fill(p: &Pal) -> Color {
     if p.dark { p.layer1 } else { p.bg_base }
+}
+
+thread_local! {
+    /// Composer fill and backdrop blur requested by the shell for this frame. None keeps the
+    /// shipped material, so embedders of session-view need no appearance setup.
+    static COMPOSER_MATERIAL: std::cell::Cell<Option<(Color, f32, bool)>> = const { std::cell::Cell::new(None) };
+    /// Menu/dialog fill and backdrop blur requested by the shell for this frame.
+    static OVERLAY_MATERIAL: std::cell::Cell<Option<(Color, f32, bool)>> = const { std::cell::Cell::new(None) };
+}
+
+/// The composer surface's background fill after the shell's current material request.
+pub fn composer_fill(p: &Pal) -> Color {
+    COMPOSER_MATERIAL.with(|m| m.get().map_or_else(|| base_composer_fill(p), |(fill, _, _)| fill))
+}
+
+/// Composer backdrop blur in points for this frame.
+pub fn composer_blur() -> f32 {
+    COMPOSER_MATERIAL.with(|m| m.get().map_or(0.0, |(_, blur, _)| blur))
+}
+
+/// Sets the shared composer material for the frame being built.
+pub fn set_composer_material(fill: Color, blur: f32, glass: bool) {
+    COMPOSER_MATERIAL.set(Some((fill, blur.max(0.0), glass)));
+}
+
+/// Applies the composer fill and optional backdrop blur to a composer or docked tray surface.
+pub fn composer_surface(surface: El, p: &Pal) -> El {
+    let surface = surface.fill(composer_fill(p));
+    let blur = composer_blur();
+    let glass = COMPOSER_MATERIAL.with(|m| m.get().is_some_and(|(_, _, glass)| glass));
+    let surface = if blur > 0.0 { surface.backdrop_blur(blur) } else { surface };
+    if glass { glass_edges(surface, p, true) } else { surface }
+}
+
+/// The menu/dialog surface fill after the shell's current material request.
+pub fn overlay_fill(p: &Pal) -> Color {
+    OVERLAY_MATERIAL.with(|m| m.get().map_or(p.layer1, |(fill, _, _)| fill))
+}
+
+/// Menu/dialog backdrop blur in points for this frame.
+pub fn overlay_blur() -> f32 {
+    OVERLAY_MATERIAL.with(|m| m.get().map_or(0.0, |(_, blur, _)| blur))
+}
+
+/// Sets the shared menu/dialog material for the frame being built.
+pub fn set_overlay_material(fill: Color, blur: f32, glass: bool) {
+    OVERLAY_MATERIAL.set(Some((fill, blur.max(0.0), glass)));
+}
+
+/// Applies the menu/dialog fill and optional backdrop blur. Pond uses its panels material and
+/// keeps overlays frosted even when the large surfaces' blur is zero (pond-desktop/src/styles.css).
+pub fn overlay_surface(surface: El, p: &Pal) -> El {
+    let surface = surface.fill(overlay_fill(p));
+    let blur = overlay_blur();
+    let glass = OVERLAY_MATERIAL.with(|m| m.get().is_some_and(|(_, _, glass)| glass));
+    let surface = if blur > 0.0 { surface.backdrop_blur(blur) } else { surface };
+    if glass { glass_edges(surface, p, true) } else { surface }
+}
+
+/// Pond's glass edge: a faint inner rim and top highlight, drawn as inset shadows so it changes
+/// no layout metrics (pond-desktop/src/styles.css, ocpp-glass).
+pub fn glass_edges(surface: El, p: &Pal, strong: bool) -> El {
+    let rim = if p.dark {
+        p.text.alpha(if strong { 0.12 } else { 0.07 })
+    } else {
+        p.text.alpha(if strong { 0.14 } else { 0.09 })
+    };
+    let highlight = if p.dark { p.text.alpha(0.06) } else { Color::WHITE.alpha(0.65) };
+    surface
+        .box_shadow(Pal::ring_in(rim))
+        .box_shadow(Shadow { y: 1.0, color: highlight, inset: true, ..Shadow::default() })
 }
 
 /// Shared outline quote glyph used by quote buttons and quote cards.

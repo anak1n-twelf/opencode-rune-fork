@@ -149,7 +149,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let mut inner = contents(s, p, chrome().top() - row_h)
         .key("sidebar-inner")
         .pin(Some(0.0), Some(row_h), None, Some(0.0))
-        .fill(p.bg_deep)
+        .fill(crate::plugin_host::appearance::tint(s, p, p.bg_deep, crate::plugin_host::appearance::Section::Sidebar))
         .offset(x, 0.0)
         .offset_motion(slide)
         .opacity(opacity)
@@ -159,6 +159,11 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let lift = if peek.open() { k.get(&PEEK_SHADOW) } else { 0.0 };
     let tint = |c: Color| c.alpha((c.a * lift).min(1.0));
     let blur = k.get(&PEEK_SHADOW_BLUR);
+    let material_blur = crate::plugin_host::appearance::blur(s);
+    if material_blur > 0.0 {
+        inner = inner.backdrop_blur(material_blur);
+    }
+    inner = crate::plugin_host::appearance::edges(s, inner, p, false);
     inner = inner
         // The shadow falls over the chat, on the side away from the window's edge.
         .box_shadow(Shadow { x: if rtl { -blur / 3.0 } else { blur / 3.0 }, blur, color: tint(p.shadow), ..Shadow::default() })
@@ -226,7 +231,16 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .child(col().key("actions").w_full().gap(3.0).children(actions(s, p, home, new)))
         .child(if crate::tabs::groups::on(s) { tab_groups::controls(s, p) } else { el().key("tabs-gap").w_full().h(16.0) })
         .child(list(s, p))
+        .children(sidebar_footer_slot(s, p))
         .children(crate::plugin_host::sidebar_items(s, p))
+}
+
+/// Plugins' `sidebar.footer` slot: their rows at the sidebar's foot, above the titlebar items,
+/// for the routed session (an empty `sessionId` when none shows).
+fn sidebar_footer_slot(s: &App, p: &Pal) -> Option<El> {
+    let session = s.active_session_id().unwrap_or_default().to_owned();
+    let rows = crate::plugin_host::slot(s, p, "sidebar.footer", &session);
+    (!rows.is_empty()).then(|| col().key("plugin-sidebar-footer").mt(8.0).w_full().gap(4.0).children(rows))
 }
 
 /// Home, Search sessions and New session; Customize trades Home for Settings at the end;

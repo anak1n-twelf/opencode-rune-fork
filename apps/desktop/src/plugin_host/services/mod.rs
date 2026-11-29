@@ -8,6 +8,7 @@
 //! Workspace (files and downloads), Diagnostics (metrics) and I18n; LU-4 Power, Qr and Askpass.
 //! The rest answer with an error naming the package that brings them (see `PENDING`).
 
+mod appearance;
 pub(super) mod app;
 pub mod askpass;
 pub mod browser_contract;
@@ -52,7 +53,7 @@ pub(crate) use watch::SessionInputs;
 const PENDING: &[(&str, &str)] = &[];
 
 /// Window-half-only services.
-const WINDOW_ONLY: &[&str] = &["Popover", "Dialog", "Menu", "Layout", "Links", "Commands", "Diff", "Office", "Browser", "Composer", "Images"];
+const WINDOW_ONLY: &[&str] = &["Appearance", "Popover", "Dialog", "Menu", "Layout", "Links", "Commands", "Diff", "Office", "Browser", "Composer", "Images"];
 
 /// App-half-only services.
 const APP_ONLY: &[&str] = &["Askpass"];
@@ -111,6 +112,7 @@ pub fn get(lua: &Lua, vmx: &Rc<Vmx>, name: &str) -> mlua::Result<Value> {
         "Qr" => qr::build(lua, vmx, &t)?,
         "Askpass" => askpass::build(lua, vmx, &t)?,
         "Toast" | "Popover" | "Dialog" | "Menu" | "Layout" | "Links" | "Commands" | "Notifications" => ui::build(lua, vmx, name, &t)?,
+        "Appearance" => appearance::build(lua, vmx, name, &t)?,
         "App" | "System" => app::build(lua, vmx, name, &t)?,
         "I18n" => i18n::build(lua, vmx, &t)?,
         "Updater" => updater::build(lua, vmx, &t)?,
@@ -129,6 +131,7 @@ pub fn get(lua: &Lua, vmx: &Rc<Vmx>, name: &str) -> mlua::Result<Value> {
 
 /// The host's async functions, made with the VM (they need its `Host`).
 pub fn asyncs(host: &Host<'_>, t: &Table, half: &Rc<Half>) -> mlua::Result<()> {
+    app::asyncs(host, t, half)?;
     net::asyncs(host, t, half)?;
     process::asyncs(host, t, half)?;
     diag::asyncs(host, t, half)?;

@@ -240,6 +240,11 @@ fn layout(lua: &Lua, p: &Rc<str>, t: &Table) -> mlua::Result<()> {
         Ok(())
     })?;
     let q = p.clone();
+    method(lua, t, "OpenSession", move |_, (session, server): (String, Option<String>)| {
+        cx::ask(&q, Request::OpenSession { server, session });
+        Ok(())
+    })?;
+    let q = p.clone();
     method(lua, t, "OpenProject", move |_, (server, title): (String, Option<String>)| {
         cx::ask(&q, Request::OpenProject { server, title: title.unwrap_or_default() });
         Ok(())

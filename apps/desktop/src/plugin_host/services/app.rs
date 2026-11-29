@@ -3,9 +3,10 @@
 
 use std::rc::Rc;
 
-use mlua::{Lua, Table};
+use mlua::{Lua, MultiValue, Table};
+use rune_luau::{Completer, Host};
 
-use super::{lazy_signals, method, with_app};
+use super::{async_method, lazy_signals, method, with_app};
 use crate::plugin_host::cx::{self, Request};
 use crate::plugin_host::vm::Vmx;
 
@@ -55,5 +56,19 @@ pub fn build(lua: &Lua, vmx: &Rc<Vmx>, name: &str, t: &Table) -> mlua::Result<()
     })?;
     method(lua, t, "UtcOffset", |_, ms: f64| Ok(f64::from(rune::LocalTime::at(ms as i64).offset)))?;
     method(lua, t, "FreePort", |_, ()| Ok(std::net::TcpListener::bind("127.0.0.1:0").ok().and_then(|l| l.local_addr().ok()).map(|a| a.port())))?;
-    method(lua, t, "RandomId", |_, ()| Ok(opencode_plugin_runtime::luau::random_id()))
+    method(lua, t, "RandomId", |_, ()| Ok(opencode_plugin_runtime::luau::random_id()))?;
+    async_method(lua, vmx, t, "PickFileAsync", "System.PickFileAsync")
+}
+
+pub fn asyncs(host: &Host<'_>, t: &Table, half: &Rc<super::super::plugin::Half>) -> mlua::Result<()> {
+    let p = half.id.clone();
+    t.raw_set(
+        "System.PickFileAsync",
+        host.async_function("System:PickFileAsync", move |lua, a: MultiValue, done: Completer| {
+            let (title, accept): (Option<String>, Option<Vec<String>>) = mlua::FromLuaMulti::from_lua_multi(a, lua)?;
+            cx::ask(&p, Request::PickFile { title: title.unwrap_or_default(), accept: accept.unwrap_or_default(), done });
+            Ok(())
+        })?,
+    )?;
+    Ok(())
 }

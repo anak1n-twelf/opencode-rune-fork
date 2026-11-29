@@ -125,20 +125,22 @@ pub fn layer<S: PickerHost>(s: &S, p: &Pal) -> Vec<El> {
         body = body.child(section);
     }
 
-    let dialog = col()
+    let dialog = opencode_ui::style::overlay_surface(
+        col()
+            .key("manage-models")
+            .role("dialog")
+            .label_static(opencode_i18n::t!("dialog.model.manage"))
+            // `<Dialog size="large">` (`providers/models/manage.tsx`), clamped to the window by the
+            // modal layer's padding (32 across, 96 down).
+            .w_full()
+            .max_w(crate::dialog::DialogSize::Large.width(f32::INFINITY))
+            .h(crate::dialog::DialogSize::Large.height(f32::INFINITY))
+            .shrink()
+            .min_h(0.0)
+            .radius(12.0),
+        p,
+    )
         .elevate(p.overlay)
-        .key("manage-models")
-        .role("dialog")
-        .label_static(opencode_i18n::t!("dialog.model.manage"))
-        // `<Dialog size="large">` (`providers/models/manage.tsx`), clamped to the window by the
-        // modal layer's padding (32 across, 96 down).
-        .w_full()
-        .max_w(crate::dialog::DialogSize::Large.width(f32::INFINITY))
-        .h(crate::dialog::DialogSize::Large.height(f32::INFINITY))
-        .shrink()
-        .min_h(0.0)
-        .radius(12.0)
-        .fill(p.bg_base)
         .clip_soft(0.0)
         .transition(Transition::none())
         .motion(rune::Spring::NONE)
