@@ -192,7 +192,9 @@ fn side_region_in<H: PanelsHost + 'static>(
             .tab_index(-1)
             .no_focus_ring()
             .grow(1.0)
-            .min_h(0.0);
+            .min_h(0.0)
+            // The card keeps the page card's 8 pt gutter from the titlebar row too.
+            .mt(8.0);
         if shown && side_mounted(host) && let Some(reg) = resolve_side_region(host) {
             let env_scale = cx.env().scale;
             let col_h = cx.layout_with("side-column", |r| r[3]).unwrap_or(720.0 / host.zoom());

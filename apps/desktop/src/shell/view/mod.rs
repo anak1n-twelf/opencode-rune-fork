@@ -267,11 +267,9 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         let card = crate::plugin_host::appearance::active(s)
             && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
         let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
-        // With the sidebar out, the card's start edge sits on the sidebar's surface instead of
-        // leaving a wallpaper gutter: its rounded corner reads as the curve where the sidebar and
-        // the titlebar row meet the page, as Desktop's sidebar and content card join.
-        let start_inset = if s.sidebar_shown_w() > 0.0 && !s.narrow() { 0.0 } else { inset };
-        let mut frame = frame.grow(1.0).shrink().ml(start_inset).mt(chrome().top()).mr(inset).mb(8.0 + bottom_reserve + chrome().foot())
+        // One gutter on every side of the card (and between the sidebar, the page and the side
+        // panel): the cards read as a symmetric frame instead of gaps of different widths.
+        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
             .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {
