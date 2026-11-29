@@ -1756,6 +1756,7 @@
       { "name": "title", "type": "string?", "doc": "Its heading and accessible name." },
       { "name": "width", "type": "number?", "doc": "Its width in points." },
       { "name": "surface", "type": "boolean?", "since": "1.15", "doc": "The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own." },
+      { "name": "radius", "type": "number?", "since": "1.15", "doc": "The host surface's corner radius in points. Defaults to 12." },
       { "name": "render", "type": "(view: View, props: PopoverProps) -> UiNode?", "doc": "Draws its content." }
     ] },
     { "name": "McpToolSpec", "kind": "record", "rust": true, "official": "McpTool", "doc": "A tool on the app's client MCP server, named `<plugin>_<name>`.", "fields": [

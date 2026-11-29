@@ -387,26 +387,34 @@ pub fn popover_view(app: &App, p: &Pal) -> Vec<El> {
         .popovers
         .iter()
         .find(|c| c.spec.id == *id)
-        .map(|c| (c.key, c.spec.width, c.spec.surface, c.spec.title.clone(), c.f("render").cloned()));
-    let Some((key, width, surface, title, Some(f))) = found else { return Vec::new() };
+        .map(|c| (c.key, c.spec.width, c.spec.surface, c.spec.radius, c.spec.title.clone(), c.f("render").cloned()));
+    let Some((key, width, surface, radius, title, Some(f))) = found else { return Vec::new() };
     let content = render(app, p, i, &format!("popover:{id}"), &f, map([("data", data.clone())]));
     let content = col().key(format!("plugin-popover-{key}")).on_press(|_: &mut App| {}).child(content);
     // A plugin that asks for the host's surface gets the app's popover card and material, so its
     // content follows the same glass as menus and dialogs; one that draws its own keeps the frame
     // it was written with.
     let content = if surface == Some(true) {
-        let mut card = opencode_ui::style::overlay_surface(
-            col()
-                .key(format!("plugin-popover-card-{key}"))
-                .role("dialog")
-                .label(title.unwrap_or_default())
-                .radius(12.0)
-                .border(1.0, p.border)
-                .clip_soft(0.0),
-            p,
-        )
-        .elevate(p.floating)
-        .on_press(|_: &mut App| {});
+        // Desktop's plugin popovers are their own sheet, not the menus' material: a denser fill
+        // (86% of layer-1 dark, 90% of the page light) with 24 pt of frost, so a plugin panel reads
+        // the same over a wallpaper as `pond-desktop/src/styles.css` does. `Appearance` still decides
+        // the glass edges; menus and dialogs keep their own material.
+        let base = if p.dark { p.layer1 } else { p.bg_base };
+        let fill = base.alpha(if p.dark { 0.86 } else { 0.90 });
+        let mut card = col()
+            .key(format!("plugin-popover-card-{key}"))
+            .role("dialog")
+            .label(title.unwrap_or_default())
+            .radius(radius.unwrap_or(12.0) as f32)
+            .border(1.0, p.text.alpha(0.10))
+            .clip_soft(0.0)
+            .fill(fill)
+            .backdrop_blur(24.0)
+            .elevate(p.floating)
+            .on_press(|_: &mut App| {});
+        if crate::plugin_host::appearance::get(app).glass {
+            card = opencode_ui::style::glass_edges(card, p, true);
+        }
         if let Some(w) = width {
             card = card.w(w as f32);
         }

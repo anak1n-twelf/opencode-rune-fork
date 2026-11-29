@@ -5814,6 +5814,8 @@ export type PopoverSpec = {
     width: number?,
     --- The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own.
     surface: boolean?,
+    --- The host surface's corner radius in points. Defaults to 12.
+    radius: number?,
     --- Draws its content.
     render: (view: View, props: PopoverProps) -> UiNode?,
 }

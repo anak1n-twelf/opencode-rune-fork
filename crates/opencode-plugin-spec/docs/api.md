@@ -3649,6 +3649,7 @@ Popover content, opened with `Popover:Open` or `ui.flyoutRow`. The host owns pla
 | `title` | `string?` | Its heading and accessible name. |
 | `width` | `number?` | Its width in points. |
 | `surface` | `boolean?` | The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own. Since 1.15. |
+| `radius` | `number?` | The host surface's corner radius in points. Defaults to 12. Since 1.15. |
 | `render` | `(view: View, props: PopoverProps) -> UiNode?` | Draws its content. |
 
 ### McpToolSpec

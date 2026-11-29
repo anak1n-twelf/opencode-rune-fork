@@ -432,8 +432,10 @@ pub struct PopoverSpec {
     pub width: Option<f64>,
     /// The host draws the app's popover card and material around the content. Defaults to false for plugins that draw their own.
     pub surface: Option<bool>,
+    /// The host surface's corner radius in points. Defaults to 12.
+    pub radius: Option<f64>,
 }
-impl_record!(PopoverSpec, ["id", "title", "width", "surface"], ["render"], []);
+impl_record!(PopoverSpec, ["id", "title", "width", "surface", "radius"], ["render"], []);
 
 /// A tool on the app's client MCP server, named `<plugin>_<name>`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
