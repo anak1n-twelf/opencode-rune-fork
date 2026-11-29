@@ -234,6 +234,9 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     // inputs: the palette, the chrome, the locale, the zoom and whether a tab can be torn out.
     let bar_inputs = (
         (p.theme, p.generation, p.dark),
+        // The row's own fill depends on the appearance (it stays clear while a plugin paints the
+        // shell), so a new material must rebuild the cached row.
+        crate::plugin_host::appearance::stamp(s),
         format!("{:?} {:?}", chrome(), cx.chrome_insets()),
         opencode_i18n::locale().id(),
         s.zoom.to_bits(),
