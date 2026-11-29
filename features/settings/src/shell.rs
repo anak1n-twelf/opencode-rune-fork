@@ -159,6 +159,11 @@ fn nav<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal, width: f32, height
     let gutter = if content_h > room + 0.5 { 8.0 } else { 0.0 };
     let mut list = col().key("settings-nav-list").role("tablist").focus_group().w_full().pr(gutter).gap(16.0);
     for (g, group) in groups.into_iter().enumerate() {
+        // Desktop's rail separates its groups with the same hairline as its cards (`navigation.tsx`,
+        // `settings.css`), so a plugin page (ASCII Pond, Usage report…) reads as its own group.
+        if g > 0 {
+            list = list.child(rune::rule(0.5, p.border));
+        }
         let items = group.iter().fold(col().key(format!("settings-nav-group-{g}")).w_full().gap(4.0), |c, page| c.child(nav_item(s, p, page)));
         list = list.child(items);
     }
