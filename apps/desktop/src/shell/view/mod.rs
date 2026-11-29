@@ -248,7 +248,9 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
             // Settings › Bottom navigation moves a narrow window's row to its foot (`order-last`).
             // The row shares the sidebar's material (fill and blur), so the two read as one surface
             // whose end the sidebar's rounded corner curves below.
-            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
+            // The band's fill reaches one gutter below the row, so the 8 pt strip above the page
+            // card carries the same material as the row and the sidebar.
+            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h + inset).pb(inset).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
             let band_blur = crate::plugin_host::appearance::blur(s);
             if band_blur > 0.0 {
                 band = band.backdrop_blur(band_blur);

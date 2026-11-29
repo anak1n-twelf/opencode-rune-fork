@@ -119,19 +119,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let switching = s.switching_layout();
     // The aside reaches into the gap before the panel, taking it back with its end margin so the
     // panel keeps its place: scroll thumbs can run past the sidebar's end inside the aside's clip.
-    // The aside carries the surface into the 8 pt gap before the page, so that gap shows the
-    // menu's own material (the titlebar row's too) and the card's rounded corner sits on it.
-    let mut aside = el()
-        .key("sidebar")
-        .role("navigation")
-        .h_full()
-        .mr(-GAP_ROOM)
-        .motion(if switching { GLIDE } else { SIDEBAR_SPRING })
-        .fill(crate::plugin_host::appearance::frame_fill(s, p));
-    let aside_blur = crate::plugin_host::appearance::blur(s);
-    if aside_blur > 0.0 {
-        aside = aside.backdrop_blur(aside_blur);
-    }
+    let aside = el().key("sidebar").role("navigation").h_full().mr(-GAP_ROOM).motion(if switching { GLIDE } else { SIDEBAR_SPRING });
     if !s.shows_sidebar() {
         return aside.w(GAP_ROOM).clip_soft(0.0);
     }
@@ -201,7 +189,10 @@ const GAP_ROOM: f32 = 8.0;
 /// A floating mount covers the panel gutter as additional end padding
 /// (`shell/shell.tsx`, `sidebar-peek.css`, 9b57cc05cb). Rows stay docked in place.
 fn surface_width(s: &App) -> f32 {
-    *s.sidebar_w + if s.layout.peek.shown() { GAP_ROOM } else { 0.0 }
+    // The menu's own surface runs 8 pt into the gap before the page: that gutter then shows the
+    // same single tint as the menu (no second layer painted behind it), and the page card's rounded
+    // corner curves on it.
+    *s.sidebar_w + GAP_ROOM
 }
 
 /// What the sidebar holds, `w` wide from `top` down: the header line where the traffic lights
@@ -217,7 +208,7 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .w(surface_width(s))
         .pt(top)
         .pl(INSET_START)
-        .pr(if s.layout.peek.shown() { INSET_END + GAP_ROOM } else { INSET_END })
+        .pr(INSET_END + GAP_ROOM)
         .pb(10.0)
         // Shares the session header's 48px centre line with the traffic lights; drags the window.
         // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).
