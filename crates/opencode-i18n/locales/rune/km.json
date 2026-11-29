@@ -288,5 +288,8 @@
   "rune.web.stay.title": "បន្តចូលនៅលើឧបករណ៍នេះឬ?",
   "rune.web.stay.yes": "បន្តចូល",
   "session.markRead": "សម្គាល់ថាបានអាន",
-  "session.markUnread": "សម្គាល់ថាមិនទាន់អាន"
+  "session.markUnread": "សម្គាល់ថាមិនទាន់អាន",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

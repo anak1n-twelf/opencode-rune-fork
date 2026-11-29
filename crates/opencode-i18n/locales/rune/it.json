@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Restare connesso su questo dispositivo?",
   "rune.web.stay.yes": "Resta connesso",
   "session.markRead": "Segna come letto",
-  "session.markUnread": "Segna come da leggere"
+  "session.markUnread": "Segna come da leggere",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

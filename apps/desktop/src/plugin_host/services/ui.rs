@@ -292,6 +292,17 @@ fn layout(lua: &Lua, p: &Rc<str>, t: &Table) -> mlua::Result<()> {
             Ok(())
         })
     })?;
+    // The side region's split control (Desktop's `SideControls`): a second pane with the selected
+    // tab, or one column again. The view draws the button at the end of the strip.
+    method(lua, t, "ToggleSideSplit", |_, ()| {
+        with_app("Layout:ToggleSideSplit", |app| {
+            app.later(Box::new(|s: &mut App, tx: &mut rune::Tx| {
+                opencode_feature_panels::state::toggle_side_split(s, tx);
+                crate::plugin_host::bump();
+            }));
+            Ok(())
+        })
+    })?;
     // `PanelSidebar.move` (`packages/plugin/src/gui/solid.ts`): one edge for every side panel.
     method(lua, t, "MovePanelSidebar", |_, side: String| {
         with_app("Layout:MovePanelSidebar", |app| {

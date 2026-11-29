@@ -288,5 +288,8 @@
   "rune.web.stay.title": "ဤစက်ပေါ်တွင် ဝင်ထားဆဲ ရှိမလား။",
   "rune.web.stay.yes": "ဝင်ထားဆဲ ရှိမည်",
   "session.markRead": "ဖတ်ပြီးဟု မှတ်သားရန်",
-  "session.markUnread": "မဖတ်ရသေးဟု မှတ်သားရန်"
+  "session.markUnread": "မဖတ်ရသေးဟု မှတ်သားရန်",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

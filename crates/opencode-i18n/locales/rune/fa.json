@@ -288,5 +288,8 @@
   "rune.web.stay.title": "در این دستگاه وارد بمانید؟",
   "rune.web.stay.yes": "وارد بمانید",
   "session.markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
-  "session.markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده"
+  "session.markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

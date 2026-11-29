@@ -288,5 +288,8 @@
   "rune.web.stay.title": "මෙම උපාංගයේ පුරනය වී සිටිනවාද?",
   "rune.web.stay.yes": "පුරනය වී සිටින්න",
   "session.markRead": "කියවූ ලෙස සලකුණු කරන්න",
-  "session.markUnread": "නොකියවූ ලෙස සලකුණු කරන්න"
+  "session.markUnread": "නොකියවූ ලෙස සලකුණු කරන්න",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -288,5 +288,8 @@
   "rune.web.stay.title": "在此设备上保持登录？",
   "rune.web.stay.yes": "保持登录",
   "session.markRead": "标记为已读",
-  "session.markUnread": "标记为未读"
+  "session.markUnread": "标记为未读",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

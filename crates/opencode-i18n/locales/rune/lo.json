@@ -288,5 +288,8 @@
   "rune.web.stay.title": "ເຂົ້າສູ່ລະບົບຄ້າງໄວ້ໃນອຸປະກອນນີ້ບໍ?",
   "rune.web.stay.yes": "ເຂົ້າສູ່ລະບົບຄ້າງໄວ້",
   "session.markRead": "ໝາຍວ່າອ່ານແລ້ວ",
-  "session.markUnread": "ໝາຍວ່າຍັງບໍ່ໄດ້ອ່ານ"
+  "session.markUnread": "ໝາຍວ່າຍັງບໍ່ໄດ້ອ່ານ",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -23,12 +23,14 @@ pub use actions::{
     adopt_child_strip, begin_keeping_keyboard, close_side_tab, dismiss_side_new_tab, end_keeping_keyboard, finish_show_pane_tab,
     hide_side_tab, keeping_keyboard, move_side_tab, open_side_new_tab, open_side_tab, open_side_tab_for_session,
     promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_side_tab, show_pane_tab, show_side_tab, sync_empty_side,
-    toggle_bottom_region, toggle_side_region,
+    toggle_bottom_region, toggle_side_region, toggle_side_split,
 };
 pub use resolve::resolve_side_region;
 
 /// `PANE_HEIGHT_MIN` (`side-region.tsx`): each pane of a split side region keeps this much.
 pub const SPLIT_MIN_H: f32 = 120.0;
+/// `PANE_WIDTH_MIN`: a column of a side-by-side split keeps this much.
+pub const SPLIT_MIN_W: f32 = 180.0;
 /// The side pane's share of a split side region until the divider is dragged.
 pub const SPLIT_DEFAULT_RATIO: f32 = 0.5;
 /// `DEFAULT_DOCK_HEIGHT` (`shell/state/layout.tsx`): the bottom pane's height until dragged.

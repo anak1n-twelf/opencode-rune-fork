@@ -288,5 +288,8 @@
   "rune.web.stay.title": "이 기기에서 로그인 상태를 유지할까요?",
   "rune.web.stay.yes": "로그인 유지",
   "session.markRead": "읽음으로 표시",
-  "session.markUnread": "읽지 않음으로 표시"
+  "session.markUnread": "읽지 않음으로 표시",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

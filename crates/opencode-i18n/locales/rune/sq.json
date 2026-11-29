@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Të qëndroni i identifikuar në këtë pajisje?",
   "rune.web.stay.yes": "Qëndro i identifikuar",
   "session.markRead": "Shëno si të lexuar",
-  "session.markUnread": "Shëno si të palexuar"
+  "session.markUnread": "Shëno si të palexuar",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Vera áfram innskráð(ur) á þessu tæki?",
   "rune.web.stay.yes": "Vera áfram innskráð(ur)",
   "session.markRead": "Merkja sem lesið",
-  "session.markUnread": "Merkja sem ólesið"
+  "session.markUnread": "Merkja sem ólesið",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -6038,6 +6038,8 @@ export type LayoutService = {
     RegionFocused: (self: LayoutService) -> boolean,
     --- Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed.
     OpenSession: (self: LayoutService, sessionId: string, serverKey: string?) -> (),
+    --- Splits the routed session's side region into a second pane with the selected tab, or puts the split pane's tabs back into one column.
+    ToggleSideSplit: (self: LayoutService) -> (),
     --- Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button.
     Focus: (self: LayoutService, key: string) -> (),
 }

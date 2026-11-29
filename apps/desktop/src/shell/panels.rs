@@ -246,6 +246,10 @@ impl PanelsHost for App {
         crate::plugin_host::surfaces::new_tab_slot(self, p, slot, session_id, slug, width, focus_token)
     }
 
+    fn panel_end_slot(&self, p: &Pal, session_id: &str, pane: SessionPane, width: f32) -> Vec<El> {
+        crate::plugin_host::surfaces::panel_end_slot(self, p, session_id, pane.name(), width)
+    }
+
     fn open_panel_entry(&mut self, plugin: &str, id: &str, pane: SessionPane, tx: &mut Tx) {
         crate::plugin_host::panels::open_entry(self, plugin, id, pane, tx);
     }

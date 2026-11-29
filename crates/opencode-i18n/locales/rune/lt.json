@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Likti prisijungus šiame įrenginyje?",
   "rune.web.stay.yes": "Likti prisijungus",
   "session.markRead": "Pažymėti kaip skaitytą",
-  "session.markUnread": "Pažymėti kaip neskaitytą"
+  "session.markUnread": "Pažymėti kaip neskaitytą",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

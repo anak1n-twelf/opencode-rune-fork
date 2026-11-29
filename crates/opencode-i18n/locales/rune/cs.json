@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Zůstat přihlášeni na tomto zařízení?",
   "rune.web.stay.yes": "Zůstat přihlášen",
   "session.markRead": "Označit jako přečtené",
-  "session.markUnread": "Označit jako nepřečtené"
+  "session.markUnread": "Označit jako nepřečtené",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

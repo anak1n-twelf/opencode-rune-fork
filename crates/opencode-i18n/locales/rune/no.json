@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Forbli pålogget på denne enheten?",
   "rune.web.stay.yes": "Forbli pålogget",
   "session.markRead": "Merk som lest",
-  "session.markUnread": "Merk som ulest"
+  "session.markUnread": "Merk som ulest",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

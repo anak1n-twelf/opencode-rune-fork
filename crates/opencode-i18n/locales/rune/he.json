@@ -288,5 +288,8 @@
   "rune.web.stay.title": "להישאר מחוברים במכשיר הזה?",
   "rune.web.stay.yes": "להישאר מחוברים",
   "session.markRead": "סימון כנקרא",
-  "session.markUnread": "סימון כלא נקרא"
+  "session.markUnread": "סימון כלא נקרא",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Verða verandi innritaður á hesi eindini?",
   "rune.web.stay.yes": "Verða verandi innritaður",
   "session.markRead": "Merk sum lisið",
-  "session.markUnread": "Merk sum ólisið"
+  "session.markUnread": "Merk sum ólisið",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

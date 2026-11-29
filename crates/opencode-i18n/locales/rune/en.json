@@ -451,5 +451,8 @@
   "rune.web.stay.title": "Stay signed in on this device?",
   "rune.web.stay.yes": "Stay signed in",
   "session.markRead": "Mark as read",
-  "session.markUnread": "Mark as unread"
+  "session.markUnread": "Mark as unread",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

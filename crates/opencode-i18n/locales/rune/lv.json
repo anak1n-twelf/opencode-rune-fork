@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Palikt pierakstītam šajā ierīcē?",
   "rune.web.stay.yes": "Palikt pierakstītam",
   "session.markRead": "Atzīmēt kā lasītu",
-  "session.markUnread": "Atzīmēt kā nelasītu"
+  "session.markUnread": "Atzīmēt kā nelasītu",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

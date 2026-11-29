@@ -92,7 +92,13 @@ pub(super) fn tab_bar<H: PanelsHost + 'static>(
     // (`tab-strip-scroll.ts`).
     let slug = pane_slug(pane);
     let controls = pane == SessionPane::Bottom || reserve_toggle;
-    let room = pane_w - 24.0 - if controls { 36.0 } else { 0.0 } - 36.0;
+    // `session.panel.end` sits right after the `+`, inside the strip, as Desktop's `SideControls`
+    // does; the room leaves a slot for it only when a plugin fills it. One strip carries it: the
+    // region's end (the last column, or the top strip while the split is stacked), next to the side
+    // toggle, so a split does not show the same control in both columns.
+    let end = if reserve_toggle { host.panel_end_slot(p, session_id, pane, pane_w) } else { Vec::new() };
+    let end_w = if end.is_empty() { 0.0 } else { 36.0 * end.len() as f32 };
+    let room = pane_w - 24.0 - if controls { 36.0 } else { 0.0 } - 36.0 - end_w;
     let new_natural = 10.0 + rune::text::measure(opencode_i18n::t!("session.tab.new"), &[], TAB_UI, None).0 + CLOSE_END;
     let focused = is_pane_focused(host, pane, entries, pane_active);
     let active_of = |e: &ResolvedEntry| shown_new_id.is_none() && pane_active == Some(e.key.as_str());
@@ -205,7 +211,8 @@ pub(super) fn tab_bar<H: PanelsHost + 'static>(
                 .on_press_tx(move |s: &mut H, tx: &mut Tx| on_open_new_tab(s, pane, tx))
                 .on_secondary_press(move |s: &mut H, ev: PointerPress, tx: &mut Tx| on_open_add_menu(s, pane, ev, tx))
                 .child(icon(&ic::PLUS, 16.0).color(p.icon_muted)),
-        );
+        )
+        .children(end);
 
     // Every pane's strip is `--tabs-bar-height` tall; its controls end at the header's inset.
     let mut bar = row()

@@ -262,11 +262,21 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     let settings_p = crate::plugin_host::appearance::settings_palette(s, &p);
     let surface = |frame: El| {
         let section = if s.settings_open() { crate::plugin_host::appearance::Section::Panels } else { crate::plugin_host::appearance::Section::Chat };
+        // The home and new-session screens are a card, not a full-bleed page: with a wallpaper behind
+        // them the card keeps a near-solid fill so its rounded edge reads, as the shipped screen does.
+        let card = crate::plugin_host::appearance::active(s)
+            && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
+        let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
         let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top()).mr(inset).mb(8.0 + bottom_reserve + chrome().foot())
-            .radius(10.0).fill(crate::plugin_host::appearance::tint(s, &p, p.bg_base, section)).elevate(p.raised).clip_soft(0.0);
+            .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {
             frame = frame.backdrop_blur(blur);
+        }
+        // A hairline keeps the card's rounded edge readable when the wallpaper behind it is the
+        // same picture that shows through its translucent fill.
+        if crate::plugin_host::appearance::active(s) {
+            frame = frame.border(1.0, p.text.alpha(0.14));
         }
         frame = crate::plugin_host::appearance::edges(s, frame, p, false);
         if switching { frame.motion(GLIDE).raise() } else { frame.motion(crate::panels::view::SIDE_SPRING).motion_snaps() }

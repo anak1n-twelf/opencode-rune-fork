@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Bu qurilmada tizimda qolasizmi?",
   "rune.web.stay.yes": "Tizimda qolish",
   "session.markRead": "O‘qilgan deb belgilash",
-  "session.markUnread": "O‘qilmagan deb belgilash"
+  "session.markUnread": "O‘qilmagan deb belgilash",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

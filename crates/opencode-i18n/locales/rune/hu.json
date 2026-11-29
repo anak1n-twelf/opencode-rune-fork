@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Bejelentkezve marad ezen az eszközön?",
   "rune.web.stay.yes": "Bejelentkezve marad",
   "session.markRead": "Megjelölés olvasottként",
-  "session.markUnread": "Megjelölés olvasatlanként"
+  "session.markUnread": "Megjelölés olvasatlanként",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Энэ төхөөрөмж дээр нэвтэрсэн хэвээр байх уу?",
   "rune.web.stay.yes": "Нэвтэрсэн хэвээр байх",
   "session.markRead": "Уншсан гэж тэмдэглэх",
-  "session.markUnread": "Уншаагүй гэж тэмдэглэх"
+  "session.markUnread": "Уншаагүй гэж тэмдэглэх",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

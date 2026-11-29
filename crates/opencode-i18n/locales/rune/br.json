@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Continuar conectado neste dispositivo?",
   "rune.web.stay.yes": "Continuar conectado",
   "session.markRead": "Merkañ evel lennet",
-  "session.markUnread": "Merkañ evel dilennet"
+  "session.markUnread": "Merkañ evel dilennet",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

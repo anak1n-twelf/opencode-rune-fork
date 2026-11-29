@@ -8,8 +8,9 @@ use crate::closing::Event as ClosingEvent;
 use crate::host::PanelsHost;
 use crate::keys::run_closing;
 use crate::tabs::{
-    ClosedSideTab, SessionTabs, close_session_tab, move_session_tab, open_session_tab, place_session_tabs,
-    preview_session_tab, push_closed_tab, session_tab_pane, split_panel_key, take_closed_tab,
+    ClosedSideTab, SessionTabs, close_session_tab, move_session_tab, open_session_tab, pane_tabs,
+    place_session_tabs, preview_session_tab, push_closed_tab, session_pane_tab, session_tab_pane,
+    split_panel_key, take_closed_tab,
 };
 use crate::{ClosedTabInfo, SessionPane};
 
@@ -511,6 +512,53 @@ pub fn move_side_tab(host: &mut dyn PanelsHost, key: &str, pane: SessionPane, be
         }
     }
     set_side_open(side, shared, &sid, true);
+}
+
+/// The tab strip's split control: opens a second side pane with the selected tab, or moves the
+/// split pane's tabs back into one column. The view draws it at the strip's end, as Desktop's
+/// `SideControls` does (`side-controls.tsx`).
+pub fn toggle_side_split(host: &mut dyn PanelsHost, tx: &mut Tx) {
+    let Some(sid) = host.panel_session_id().map(str::to_owned) else { return };
+    let tabs = host
+        .side()
+        .sessions
+        .get(&sid)
+        .map(|st| st.tab_state.tabs.clone())
+        .unwrap_or_default();
+    let split = pane_tabs(&tabs, SessionPane::Split);
+    if !split.is_empty() {
+        // Moving the last tab out of the split pane would empty it, and `place_session_tabs` keeps a
+        // moved tab in its old pane when the move leaves no pane map behind (Desktop's 2.4.1 guard),
+        // so write the one column directly: the first pane's tabs, then the second pane's.
+        let mut all: Vec<String> = tabs
+            .all
+            .iter()
+            .filter(|k| session_tab_pane(&tabs, k) != SessionPane::Split)
+            .cloned()
+            .collect();
+        all.extend(split.iter().map(|k| (*k).to_owned()));
+        if let Some(st) = host.side_mut().sessions.get_mut(&sid) {
+            st.tab_state.tabs = SessionTabs {
+                active: tabs.active.clone().or_else(|| all.first().cloned()),
+                all,
+                panes: Default::default(),
+                selected: Default::default(),
+            };
+        }
+        host.side_mut().active_pane_focus = SessionPane::Side;
+        tx.instant();
+        return;
+    }
+    let side = pane_tabs(&tabs, SessionPane::Side);
+    if side.len() < 2 {
+        return;
+    }
+    let key = session_pane_tab(&tabs, SessionPane::Side)
+        .map(str::to_owned)
+        .unwrap_or_else(|| side[side.len() - 1].to_owned());
+    move_side_tab(host, &key, SessionPane::Split, None, tx);
+    host.side_mut().active_pane_focus = SessionPane::Split;
+    tx.instant();
 }
 
 pub fn promote_preview_tab(host: &mut dyn PanelsHost, key: &str) {

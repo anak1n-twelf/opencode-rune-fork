@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Ostanete prijavljeni na tej napravi?",
   "rune.web.stay.yes": "Ostani prijavljen",
   "session.markRead": "Označi kot prebrano",
-  "session.markUnread": "Označi kot neprebrano"
+  "session.markUnread": "Označi kot neprebrano",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

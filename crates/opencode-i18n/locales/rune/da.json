@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Forbliv logget ind på denne enhed?",
   "rune.web.stay.yes": "Forbliv logget ind",
   "session.markRead": "Markér som læst",
-  "session.markUnread": "Markér som ulæst"
+  "session.markUnread": "Markér som ulæst",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

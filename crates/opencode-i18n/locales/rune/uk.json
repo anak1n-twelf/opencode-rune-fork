@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Залишатися в системі на цьому пристрої?",
   "rune.web.stay.yes": "Залишатися в системі",
   "session.markRead": "Позначити як прочитане",
-  "session.markUnread": "Позначити як непрочитане"
+  "session.markUnread": "Позначити як непрочитане",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

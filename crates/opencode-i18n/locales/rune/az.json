@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Bu cihazda daxil olmuş qalınsın?",
   "rune.web.stay.yes": "Daxil olmuş qal",
   "session.markRead": "Oxunmuş kimi işarələ",
-  "session.markUnread": "Oxunmamış kimi işarələ"
+  "session.markUnread": "Oxunmamış kimi işarələ",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

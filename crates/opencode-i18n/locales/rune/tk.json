@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Bu enjamda girilen ýagdaýda galmalymy?",
   "rune.web.stay.yes": "Girilen ýagdaýda gal",
   "session.markRead": "Okaldy diýip belle",
-  "session.markUnread": "Okalmady diýip belle"
+  "session.markUnread": "Okalmady diýip belle",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

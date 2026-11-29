@@ -288,5 +288,8 @@
   "rune.web.stay.title": "¿Mantener la sesión iniciada en este dispositivo?",
   "rune.web.stay.yes": "Mantener sesión",
   "session.markRead": "Marcar como leído",
-  "session.markUnread": "Marcar como no leído"
+  "session.markUnread": "Marcar como no leído",
+  "session.panel.split": "Dividir en dos columnas",
+  "session.panel.unsplit": "Volver a una columna",
+  "session.panel.splitNeedsTabs": "Abre una segunda pestaña para dividir"
 }

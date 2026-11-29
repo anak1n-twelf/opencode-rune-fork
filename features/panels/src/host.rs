@@ -183,6 +183,11 @@ pub trait PanelsHost: opencode_kernel::AppEnv {
         let _ = (p, slot, session_id, pane, width, focus_token);
         Vec::new()
     }
+    /// Renders plugin slots at the end of a pane's tab strip (`session.panel.end`).
+    fn panel_end_slot(&self, p: &Pal, session_id: &str, pane: SessionPane, width: f32) -> Vec<El> {
+        let _ = (p, session_id, pane, width);
+        Vec::new()
+    }
     /// Runs launcher entry `id` of `plugin` in `pane`.
     fn open_panel_entry(&mut self, plugin: &str, id: &str, pane: SessionPane, tx: &mut Tx) {
         let _ = (plugin, id, pane, tx);

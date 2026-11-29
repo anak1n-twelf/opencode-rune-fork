@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Pozostać zalogowanym na tym urządzeniu?",
   "rune.web.stay.yes": "Pozostań zalogowany",
   "session.markRead": "Oznacz jako przeczytane",
-  "session.markUnread": "Oznacz jako nieprzeczytane"
+  "session.markUnread": "Oznacz jako nieprzeczytane",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

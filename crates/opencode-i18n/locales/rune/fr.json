@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Rester connecté sur cet appareil ?",
   "rune.web.stay.yes": "Rester connecté",
   "session.markRead": "Marquer comme lu",
-  "session.markUnread": "Marquer comme non lu"
+  "session.markUnread": "Marquer comme non lu",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

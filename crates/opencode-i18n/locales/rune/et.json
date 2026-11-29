@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Kas jääda selles seadmes sisselogituks?",
   "rune.web.stay.yes": "Jää sisselogituks",
   "session.markRead": "Märgi loetuks",
-  "session.markUnread": "Märgi lugemata olekusse"
+  "session.markUnread": "Märgi lugemata olekusse",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

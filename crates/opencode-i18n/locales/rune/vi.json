@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Duy trì đăng nhập trên thiết bị này?",
   "rune.web.stay.yes": "Duy trì đăng nhập",
   "session.markRead": "Đánh dấu là đã đọc",
-  "session.markUnread": "Đánh dấu là chưa đọc"
+  "session.markUnread": "Đánh dấu là chưa đọc",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

@@ -14,8 +14,8 @@ use crate::host::PanelsHost;
 use crate::keys::closing_side_entry;
 use crate::resize::{ResizeEffect, ResizeEvent};
 use crate::state::{
-    CloseTabGuardEvent, ResolvedRegion, SPLIT_MIN_H, resolve_side_region, session_side_mut, side_mounted, side_open,
-    toggle_side_region,
+    CloseTabGuardEvent, ResolvedRegion, SPLIT_MIN_H, SPLIT_MIN_W, resolve_side_region, session_side_mut, side_mounted,
+    side_open, toggle_side_region,
 };
 use crate::width::{SESSION_MIN_W, chat_width, chat_width_max, side_width, split_ratio};
 
@@ -220,7 +220,7 @@ pub fn story_card<H: PanelsHost + 'static>(host: &H, p: &Pal, width: f32, height
 
 fn card_frame<H: PanelsHost + 'static>(host: &H, p: &Pal, width: f32) -> El {
     let (fill, blur) = host.panel_material(p);
-    let card = col().w(width).radius(10.0).fill(fill).elevate(p.raised);
+    let card = col().w(width).radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
     let card = if blur > 0.0 { card.backdrop_blur(blur) } else { card };
     if host.panel_glass() { opencode_ui::style::glass_edges(card, p, false) } else { card }
 }
@@ -240,26 +240,60 @@ fn region_body<H: PanelsHost + 'static>(
     let panel = host.panel_palette(p);
     let panes = visible_side_panes(host, reg);
     let split_h = (col_h * (1.0 - split_ratio(host))).round();
+    // Desktop's side split is stacked until the region has room for two columns (its stylesheet's
+    // 560 px container query); from there the host's second pane sits beside the first.
+    let columns = panes.len() > 1 && width >= 560.0;
+    let split_w = (width * split_ratio(host))
+        .round()
+        .clamp(SPLIT_MIN_W, (width - SPLIT_MIN_W).max(SPLIT_MIN_W));
 
-    let mut body = col()
-        .key("side-body")
-        .w_full()
-        .grow(1.0)
-        .min_h(0.0)
-        .clip_rounded(10.0)
-        .on_background_press(|s: &mut H| focus_side_body(s));
+    let mut body = if columns {
+        rune::row()
+            .key("side-body")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .clip_rounded(10.0)
+            .on_background_press(|s: &mut H| focus_side_body(s))
+    } else {
+        col()
+            .key("side-body")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .clip_rounded(10.0)
+            .on_background_press(|s: &mut H| focus_side_body(s))
+    };
 
     for (idx, &pane) in panes.iter().enumerate() {
-        let ph = if panes.len() == 1 {
+        let pane_w = if columns {
+            if idx == 0 { split_w } else { (width - split_w).max(SPLIT_MIN_W) }
+        } else {
+            width
+        };
+        let ph = if columns {
+            col_h
+        } else if panes.len() == 1 {
             col_h
         } else if idx == 0 {
             (col_h - split_h).max(0.0)
         } else {
             split_h
         };
-        let pane_el = pane_box(host, &panel, reg, pane, (width, ph), env_scale, idx == 0);
-        // The lower pane takes its height from the split, under a 1 px `border-base` rule.
-        let sized = if idx == 0 {
+        // The strip's end controls (the side toggle and a plugin's session.panel.end) belong to
+        // one strip: the region's end. In columns that is the right column; stacked, the top one,
+        // which is the region's header (Desktop keeps its toggle on the first strip).
+        let ends = if columns { idx + 1 == panes.len() } else { idx == 0 };
+        let pane_el = pane_box(host, &panel, reg, pane, (pane_w, ph), env_scale, ends);
+        // The second pane takes its share from the split, beside the first (`flex: 1 1 0`) or
+        // below it under a 1 px `border-base` rule.
+        let sized = if columns {
+            if idx == 0 {
+                pane_el.w(split_w).h_full().min_w(0.0)
+            } else {
+                pane_el.grow(1.0).h_full().min_w(0.0)
+            }
+        } else if idx == 0 {
             pane_el.grow(1.0).min_h(0.0)
         } else {
             col()
@@ -271,7 +305,11 @@ fn region_body<H: PanelsHost + 'static>(
         body = body.child(sized);
     }
     if panes.len() > 1 {
-        body = body.child(split_handle(host, &panel, col_h, split_h));
+        body = if columns {
+            body.child(split_handle_columns(host, &panel, width, split_w))
+        } else {
+            body.child(split_handle(host, &panel, col_h, split_h))
+        };
     }
 
     if flying { body } else { body.instant_changes() }
@@ -309,6 +347,18 @@ fn split_handle<H: PanelsHost + 'static>(host: &H, p: &Pal, col_h: f32, split_h:
         .h(8.0)
         .cursor(Cursor::ResizeRow)
         .on_drag(move |s: &mut H, d: &mut Drag, tx: &mut Tx| on_split_resize_drag(s, col_h, split_h, d, tx))
+}
+
+/// The side-by-side split's `ResizeHandle` (`direction="horizontal"`): 8 wide on the seam, sizing
+/// the first column between `SPLIT_MIN_W` and the width less `SPLIT_MIN_W`.
+fn split_handle_columns<H: PanelsHost + 'static>(host: &H, p: &Pal, width: f32, split_w: f32) -> El {
+    resize_pill(p, host.side().split_resize.dragging(), true)
+        .key("side-split-resize-columns")
+        .absolute(split_w - 4.0, 0.0)
+        .w(8.0)
+        .h_full()
+        .cursor(Cursor::ResizeColumn)
+        .on_drag(move |s: &mut H, d: &mut Drag, tx: &mut Tx| on_split_resize_columns(s, width, split_w, d, tx))
 }
 
 /// A `ResizeHandle`'s hit area with its pill centred (4 by 40 across its length): `icon-muted`
@@ -438,6 +488,25 @@ fn on_split_resize_drag(host: &mut dyn PanelsHost, col_h: f32, split_h: f32, d: 
         ResizeEffect::Size(h) if col_h > 1.0 => {
             let h = h.clamp(SPLIT_MIN_H, SPLIT_MIN_H.max(col_h - SPLIT_MIN_H));
             session_side_mut(host, &sid).split_ratio = Some(1.0 - h / col_h);
+        }
+        ResizeEffect::Restore(stored) => session_side_mut(host, &sid).split_ratio = stored,
+        ResizeEffect::Size(_) | ResizeEffect::None => {}
+    }
+}
+
+fn on_split_resize_columns(host: &mut dyn PanelsHost, width: f32, split_w: f32, d: &Drag, tx: &mut Tx) {
+    tx.instant();
+    let Some(sid) = host.panel_session_id().map(str::to_owned) else { return };
+    let stored = host.side().sessions.get(&sid).and_then(|st| st.split_ratio);
+    let event = match d.phase {
+        Phase::Down => ResizeEvent::Down { size: split_w, stored, clicks: d.clicks },
+        Phase::Move => ResizeEvent::Move { by: d.dx },
+        Phase::Up => ResizeEvent::Up { cancelled: d.cancelled() },
+    };
+    match host.side_mut().split_resize.step(event) {
+        ResizeEffect::Size(w) if width > 1.0 => {
+            let w = w.clamp(SPLIT_MIN_W, SPLIT_MIN_W.max(width - SPLIT_MIN_W));
+            session_side_mut(host, &sid).split_ratio = Some(w / width);
         }
         ResizeEffect::Restore(stored) => session_side_mut(host, &sid).split_ratio = stored,
         ResizeEffect::Size(_) | ResizeEffect::None => {}

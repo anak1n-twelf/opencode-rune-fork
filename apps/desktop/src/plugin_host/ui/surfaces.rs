@@ -240,6 +240,12 @@ pub fn new_tab_slot(
     all.into_iter().map(|(_, el)| el).collect()
 }
 
+/// What plugins put at the end of a side pane's tab strip (`session.panel.end`), as Desktop's
+/// `SideControls` does. Its props carry the session, directory, pane and the strip's width.
+pub fn panel_end_slot(app: &App, p: &Pal, session: &str, pane: &str, width: f32) -> Vec<El> {
+    new_tab_slot(app, p, "session.panel.end", session, pane, width, None)
+}
+
 /// Titlebar items: each plugin's `show()` answer as a [`titlebar_pill`](super::titlebar_pill),
 /// in the titlebar or, `vertical`, the sidebar's footer. An item whose view asks for the `icon`
 /// variant draws as a quiet icon button instead ([`super::titlebar_pill::icon_item`]); the flag says which it is.
@@ -395,26 +401,20 @@ pub fn popover_view(app: &App, p: &Pal) -> Vec<El> {
     // content follows the same glass as menus and dialogs; one that draws its own keeps the frame
     // it was written with.
     let content = if surface == Some(true) {
-        // Desktop's plugin popovers are their own sheet, not the menus' material: a denser fill
-        // (86% of layer-1 dark, 90% of the page light) with 24 pt of frost, so a plugin panel reads
-        // the same over a wallpaper as `pond-desktop/src/styles.css` does. `Appearance` still decides
-        // the glass edges; menus and dialogs keep their own material.
-        let base = if p.dark { p.layer1 } else { p.bg_base };
-        let fill = base.alpha(if p.dark { 0.86 } else { 0.90 });
-        let mut card = col()
-            .key(format!("plugin-popover-card-{key}"))
-            .role("dialog")
-            .label(title.unwrap_or_default())
-            .radius(radius.unwrap_or(12.0) as f32)
-            .border(1.0, p.text.alpha(0.10))
-            .clip_soft(0.0)
-            .fill(fill)
-            .backdrop_blur(24.0)
-            .elevate(p.floating)
-            .on_press(|_: &mut App| {});
-        if crate::plugin_host::appearance::get(app).glass {
-            card = opencode_ui::style::glass_edges(card, p, true);
-        }
+        // The app's own popover surface and material: a plugin panel is an OpenCode surface, not a
+        // copy of Desktop's CSS. `Appearance` still tints it and decides the glass edges.
+        let corner = radius.unwrap_or(10.0) as f32;
+        let mut card = opencode_ui::style::overlay_surface(
+            col()
+                .key(format!("plugin-popover-card-{key}"))
+                .role("dialog")
+                .label(title.unwrap_or_default())
+                .radius(corner)
+                .clip_rounded(corner),
+            p,
+        )
+        .elevate(p.floating)
+        .on_press(|_: &mut App| {});
         if let Some(w) = width {
             card = card.w(w as f32);
         }

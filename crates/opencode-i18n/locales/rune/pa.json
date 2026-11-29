@@ -288,5 +288,8 @@
   "rune.web.stay.title": "ایس آلے تے سائن ان رہو؟",
   "rune.web.stay.yes": "سائن ان رہو",
   "session.markRead": "ਪੜ੍ਹਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਾਓ",
-  "session.markUnread": "ਨਾ ਪੜ੍ਹਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਾਓ"
+  "session.markUnread": "ਨਾ ਪੜ੍ਹਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਾਓ",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

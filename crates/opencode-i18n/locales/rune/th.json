@@ -288,5 +288,8 @@
   "rune.web.stay.title": "ลงชื่อเข้าใช้ค้างไว้บนอุปกรณ์นี้ไหม",
   "rune.web.stay.yes": "ลงชื่อเข้าใช้ค้างไว้",
   "session.markRead": "ทำเครื่องหมายว่าอ่านแล้ว",
-  "session.markUnread": "ทำเครื่องหมายว่ายังไม่ได้อ่าน"
+  "session.markUnread": "ทำเครื่องหมายว่ายังไม่ได้อ่าน",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

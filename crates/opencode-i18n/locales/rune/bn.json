@@ -288,5 +288,8 @@
   "rune.web.stay.title": "এই ডিভাইসে সাইন ইন থাকবেন?",
   "rune.web.stay.yes": "সাইন ইন থাকুন",
   "session.markRead": "পঠিত হিসেবে চিহ্নিত করুন",
-  "session.markUnread": "অপঠিত হিসেবে চিহ্নিত করুন"
+  "session.markUnread": "অপঠিত হিসেবে চিহ্নিত করুন",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

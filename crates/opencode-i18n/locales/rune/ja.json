@@ -288,5 +288,8 @@
   "rune.web.stay.title": "このデバイスでサインインしたままにしますか？",
   "rune.web.stay.yes": "サインインしたままにする",
   "session.markRead": "既読にする",
-  "session.markUnread": "未読にする"
+  "session.markUnread": "未読にする",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }

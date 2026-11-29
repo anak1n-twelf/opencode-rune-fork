@@ -296,6 +296,7 @@ Panels, settings and drafts in this window. Halves: window.
 | `:RegionOpen` | `(sessionId: string?) -> boolean` | A session's side region is open. Defaults to the routed session. |
 | `:RegionFocused` | `() -> boolean` | The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region. |
 | `:OpenSession` | `(sessionId: string, serverKey: string?) -> ()` | Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed. Since 1.14. |
+| `:ToggleSideSplit` | `() -> ()` | Splits the routed session's side region into a second pane with the selected tab, or puts the split pane's tabs back into one column. Since 1.15. |
 | `:Focus` | `(key: string) -> ()` | Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button. Since 1.7. |
 
 ### Links

@@ -288,5 +288,8 @@
   "rune.web.stay.title": "Ingelogd blijven op dit apparaat?",
   "rune.web.stay.yes": "Ingelogd blijven",
   "session.markRead": "Markeren als gelezen",
-  "session.markUnread": "Markeren als ongelezen"
+  "session.markUnread": "Markeren als ongelezen",
+  "session.panel.split": "Split into two columns",
+  "session.panel.unsplit": "Back to one column",
+  "session.panel.splitNeedsTabs": "Open a second tab to split"
 }
