@@ -163,7 +163,12 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     if material_blur > 0.0 {
         inner = inner.backdrop_blur(material_blur);
     }
-    inner = crate::plugin_host::appearance::edges(s, inner, p, false);
+    // A docked menu under a titlebar row has no rim along that row: its top edge is the row's own
+    // surface, and a ring there would draw the seam between them. A peek still floats, so it keeps
+    // the rim, and so does a platform without a row.
+    if chrome().row_h == 0.0 || peek.shown() {
+        inner = crate::plugin_host::appearance::edges(s, inner, p, false);
+    }
     inner = inner
         // The shadow falls over the chat, on the side away from the window's edge.
         .box_shadow(Shadow { x: if rtl { -blur / 3.0 } else { blur / 3.0 }, blur, color: tint(p.shadow), ..Shadow::default() })
@@ -189,7 +194,9 @@ const GAP_ROOM: f32 = 8.0;
 /// A floating mount covers the panel gutter as additional end padding
 /// (`shell/shell.tsx`, `sidebar-peek.css`, 9b57cc05cb). Rows stay docked in place.
 fn surface_width(s: &App) -> f32 {
-    *s.sidebar_w + if s.layout.peek.shown() { GAP_ROOM } else { 0.0 }
+    // The menu's surface runs one gutter into the 8 pt strip before the page, so the gap shows the
+    // menu (not the wallpaper) and the page card's rounded corner curves on it.
+    *s.sidebar_w + GAP_ROOM
 }
 
 /// What the sidebar holds, `w` wide from `top` down: the header line where the traffic lights
@@ -205,7 +212,7 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .w(surface_width(s))
         .pt(top)
         .pl(INSET_START)
-        .pr(if s.layout.peek.shown() { INSET_END + GAP_ROOM } else { INSET_END })
+        .pr(INSET_END + GAP_ROOM)
         .pb(10.0)
         // Shares the session header's 48px centre line with the traffic lights; drags the window.
         // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).
