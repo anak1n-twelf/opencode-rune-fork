@@ -246,7 +246,13 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .then(|| rune::region_with("titlebar", bar_inputs, || titlebar::titlebar(s, p, cx).unwrap_or_else(el)))
         .map(|bar| {
             // Settings › Bottom navigation moves a narrow window's row to its foot (`order-last`).
-            let band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
+            // The row shares the sidebar's material (fill and blur), so the two read as one surface
+            // whose end the sidebar's rounded corner curves below.
+            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
+            let band_blur = crate::plugin_host::appearance::blur(s);
+            if band_blur > 0.0 {
+                band = band.backdrop_blur(band_blur);
+            }
             if chrome().bottom { band.pin(Some(0.0), None, Some(0.0), Some(0.0)) } else { band.pin(Some(0.0), Some(0.0), Some(0.0), None) }
         });
     let (band_below, band) = if switching { (band, None) } else { (None, band) };
@@ -267,9 +273,11 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         let card = crate::plugin_host::appearance::active(s)
             && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
         let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
-        // One gutter on every side of the card (and between the sidebar, the page and the side
-        // panel): the cards read as a symmetric frame instead of gaps of different widths.
-        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
+        // The card sits on the sidebar and titlebar surface at its start edge: its rounded corner is
+        // the curve where the rail meets the page, as the shipped shell draws it. The top, end and
+        // foot keep the 8 pt gutter.
+        let start_inset = if s.sidebar_shown_w() > 0.0 && !s.narrow() { 0.0 } else { inset };
+        let mut frame = frame.grow(1.0).shrink().ml(start_inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
             .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {

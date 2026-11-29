@@ -35,7 +35,9 @@ pub(super) fn titlebar(s: &App, p: &Pal, cx: &mut Cx<App>) -> Option<El> {
         .height(chrome.row_h)
         .top_padding(chrome.row_pad)
         .leading_padding(leading_pad(top, chrome.caption_row, insets.leading, *s.zoom))
-        .fill(p.bg_deep)
+        // The band's own tinted layer is the row's material while a plugin paints the shell, so the
+        // row and the sidebar share one colour instead of an opaque strip above a translucent menu.
+        .fill(if crate::plugin_host::appearance::active(s) { rune::Color::TRANSPARENT } else { p.bg_deep })
         // Right to left the row runs from the caption buttons, which stay on the right
         // (`titlebar.tsx:192`), as the traffic lights stay on the left.
         .direction(ui_direction());
