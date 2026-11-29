@@ -119,7 +119,19 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let switching = s.switching_layout();
     // The aside reaches into the gap before the panel, taking it back with its end margin so the
     // panel keeps its place: scroll thumbs can run past the sidebar's end inside the aside's clip.
-    let aside = el().key("sidebar").role("navigation").h_full().mr(-GAP_ROOM).motion(if switching { GLIDE } else { SIDEBAR_SPRING });
+    // The aside carries the surface into the 8 pt gap before the page, so that gap shows the
+    // menu's own material (the titlebar row's too) and the card's rounded corner sits on it.
+    let mut aside = el()
+        .key("sidebar")
+        .role("navigation")
+        .h_full()
+        .mr(-GAP_ROOM)
+        .motion(if switching { GLIDE } else { SIDEBAR_SPRING })
+        .fill(crate::plugin_host::appearance::frame_fill(s, p));
+    let aside_blur = crate::plugin_host::appearance::blur(s);
+    if aside_blur > 0.0 {
+        aside = aside.backdrop_blur(aside_blur);
+    }
     if !s.shows_sidebar() {
         return aside.w(GAP_ROOM).clip_soft(0.0);
     }

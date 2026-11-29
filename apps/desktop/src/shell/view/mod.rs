@@ -273,11 +273,9 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         let card = crate::plugin_host::appearance::active(s)
             && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
         let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
-        // The card sits on the sidebar and titlebar surface at its start edge: its rounded corner is
-        // the curve where the rail meets the page, as the shipped shell draws it. The top, end and
-        // foot keep the 8 pt gutter.
-        let start_inset = if s.sidebar_shown_w() > 0.0 && !s.narrow() { 0.0 } else { inset };
-        let mut frame = frame.grow(1.0).shrink().ml(start_inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
+        // One 8 pt gutter on every side: the sidebar's surface reaches into the start gutter, so it
+        // shows the menu's material and the card's rounded corner curves on it.
+        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
             .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {
