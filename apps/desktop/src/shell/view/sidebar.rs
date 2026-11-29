@@ -189,10 +189,7 @@ const GAP_ROOM: f32 = 8.0;
 /// A floating mount covers the panel gutter as additional end padding
 /// (`shell/shell.tsx`, `sidebar-peek.css`, 9b57cc05cb). Rows stay docked in place.
 fn surface_width(s: &App) -> f32 {
-    // The menu's own surface runs 8 pt into the gap before the page: that gutter then shows the
-    // same single tint as the menu (no second layer painted behind it), and the page card's rounded
-    // corner curves on it.
-    *s.sidebar_w + GAP_ROOM
+    *s.sidebar_w + if s.layout.peek.shown() { GAP_ROOM } else { 0.0 }
 }
 
 /// What the sidebar holds, `w` wide from `top` down: the header line where the traffic lights
@@ -208,7 +205,7 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .w(surface_width(s))
         .pt(top)
         .pl(INSET_START)
-        .pr(INSET_END + GAP_ROOM)
+        .pr(if s.layout.peek.shown() { INSET_END + GAP_ROOM } else { INSET_END })
         .pb(10.0)
         // Shares the session header's 48px centre line with the traffic lights; drags the window.
         // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).
