@@ -341,7 +341,7 @@ pub fn number(value: f64, format: &spec::NumberFormat) -> String {
     let style = format.style.unwrap_or_default();
     let notation = format.notation.unwrap_or_default();
     match (style, notation) {
-        (_, spec::NumberNotation::Compact) => compact(value),
+        (_, spec::NumberNotation::Compact) => compact(value, format.max_fraction.unwrap_or(0).clamp(0, 3) as u8),
         (spec::NumberStyle::Percent, _) => opencode_i18n::percent(value),
         (spec::NumberStyle::Currency, _) => currency(
             value,
@@ -353,21 +353,34 @@ pub fn number(value: f64, format: &spec::NumberFormat) -> String {
     }
 }
 
-/// `Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 0 })`, lowercased:
-/// `999`, `1k` (from 999.5), `833k`, `999k`, `1m` (from 999,500), `2500t`. The unit is the
-/// value's own thousands, moving up one when the rounding reaches 1,000 of it, as ICU does.
-fn compact(v: f64) -> String {
+/// `Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits })`, lowercased:
+/// `999`, `1k` (from 999.5), `833k`, `999k`, `1.5m` (from 999,500), `2500t`. The unit is the
+/// value's own thousands, moving up one when the rounding reaches 1,000 of it, as ICU does. The
+/// fraction follows `max_fraction`, trailing zeros dropped (`1.51b` at 2, `1.5b` at 1).
+fn compact(v: f64, max_fraction: u8) -> String {
     const UNITS: [&str; 5] = ["", "k", "m", "b", "t"];
     let sign = if v < 0.0 { "-" } else { "" };
     let v = v.abs();
     let mut k = (1..UNITS.len()).take_while(|&k| v >= 1000f64.powi(k as i32)).last().unwrap_or(0);
-    let mut r = scaled(v, -3 * k as i32);
-    if r >= 1000 && k + 1 < UNITS.len() {
+    let digits_in = i32::from(max_fraction);
+    let mut r = scaled(v, -3 * k as i32 + digits_in);
+    let limit = 1000u128 * 10u128.pow(u32::from(max_fraction));
+    if r >= limit && k + 1 < UNITS.len() {
         k += 1;
-        r = scaled(v, -3 * k as i32);
+        r = scaled(v, -3 * k as i32 + digits_in);
     }
+    let scale = 10u128.pow(u32::from(max_fraction));
+    let (whole, frac) = (r / scale, r % scale);
     // Compact notation groups only from five digits on (CLDR's minimum grouping digits of 2).
-    let digits = if r >= 10_000 { opencode_i18n::integer(r as i64) } else { r.to_string() };
+    let digits = if whole >= 10_000 {
+        opencode_i18n::integer(whole as i64)
+    } else if max_fraction == 0 || frac == 0 {
+        whole.to_string()
+    } else {
+        let point = opencode_i18n::decimal(0.5, 1).chars().nth(1).unwrap_or('.');
+        let frac = format!("{frac:0width$}", width = usize::from(max_fraction));
+        format!("{whole}{point}{}", frac.trim_end_matches('0'))
+    };
     format!("{sign}{digits}{}", UNITS[k])
 }
 
