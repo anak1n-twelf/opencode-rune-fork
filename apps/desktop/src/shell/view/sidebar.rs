@@ -149,7 +149,10 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let mut inner = contents(s, p, chrome().top() - row_h)
         .key("sidebar-inner")
         .pin(Some(0.0), Some(row_h), None, Some(0.0))
-        .fill(crate::plugin_host::appearance::tint(s, p, p.bg_deep, crate::plugin_host::appearance::Section::Sidebar))
+        // The menu is an opaque rail, as the shipped shell draws it: a translucent menu takes the
+        // wallpaper's tone at each height, so its top and its body never read as one surface with
+        // the titlebar row above.
+        .fill(p.bg_deep)
         .offset(x, 0.0)
         .offset_motion(slide)
         .opacity(opacity)

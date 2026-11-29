@@ -253,7 +253,7 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
             // whose end the sidebar's rounded corner curves below.
             // The band's fill reaches one gutter below its row, so the strip above the page card is
             // the same material the row and the sidebar draw.
-            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h + inset).pb(inset).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
+            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h + inset).pb(inset).pl(inset_l).pr(inset_r).fill(p.bg_deep).transition(rune::Transition::none()).child(bar);
             let band_blur = crate::plugin_host::appearance::blur(s);
             if band_blur > 0.0 {
                 band = band.backdrop_blur(band_blur);
@@ -278,11 +278,9 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         let card = crate::plugin_host::appearance::active(s)
             && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
         let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
-        // The card sits on the rail at its start edge (the sidebar's surface reaches into the 8 pt
-        // strip there), so its rounded corner is the curve where the menu and the titlebar meet the
-        // page; the other sides keep the 8 pt gutter.
-        let start_inset = if s.sidebar_shown_w() > 0.0 && !s.narrow() { 0.0 } else { inset };
-        let mut frame = frame.grow(1.0).shrink().ml(start_inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
+        // The card keeps the 8 pt gutter on its start edge too: the menu's surface fills that strip,
+        // so the card never mounts over the menu and the strip reads as part of the rail.
+        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
             .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {
