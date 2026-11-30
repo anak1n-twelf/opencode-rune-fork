@@ -48,7 +48,7 @@ pub fn apply(app: &mut App, value: AppearanceState) {
         composer: pct(value.composer),
         right: pct(value.right),
         panels: pct(value.panels),
-        blur: value.blur.clamp(0.0, 40.0) as f32,
+        blur: value.blur.clamp(0.0, 100.0) as f32,
         glass: value.glass,
     };
     *app.kernel.slots.get_or_default(&SLOT) = state;
@@ -164,4 +164,13 @@ pub fn panel_palette(app: &App, p: &Pal) -> Pal {
     panel.layer1 = p.layer1.alpha(p.layer1.a * 0.55);
     panel.code_bg = right.mix(p.layer1, 0.15);
     panel
+}
+
+/// Where the page and side cards start. The shipped shell puts them 1 pt under the titlebar row,
+/// which reads as one surface while the row and the window share `bg_deep`; with a plugin's
+/// background showing through the gutters, that strip would be the only one not 8 pt, so the cards
+/// keep the same gutter under the row as on their other sides. Unchanged while no plugin asks.
+pub fn page_top(app: &App) -> f32 {
+    let c = crate::view::chrome();
+    if active(app) && c.row_h > 0.0 && !c.bottom { c.top().max(c.main_top() + if app.narrow() { 1.0 } else { 8.0 }) } else { c.top() }
 }

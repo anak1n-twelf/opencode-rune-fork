@@ -125,10 +125,12 @@ pub fn engine() -> Option<AppDirs> {
     Some(app()?.sibling("co.anomaly.opencode"))
 }
 
-/// The folder the Hex dictation app writes its endpoint file to.
+/// The folder the Hex dictation app writes its endpoint file to. Hex is another app, so this
+/// stays Hex's real folder even under `RUNE_DIRS_ROOT`, which moves only this app's own.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn hex_support() -> Option<PathBuf> {
-    Some(app()?.sibling("hex").data().to_owned())
+    let real = |key: &str| (key != rune::dirs::ROOT_ENV).then(|| std::env::var_os(key)).flatten();
+    Some(AppDirs::from_env("hex", real)?.data().to_owned())
 }
 
 /// Where Export saves a session.

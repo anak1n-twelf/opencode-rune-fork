@@ -371,8 +371,15 @@ fn asleep_launchers(app: &App, ctx: &PanelSessionCtx) -> Vec<PanelLauncherDesc> 
 pub fn open_entry(app: &mut App, plugin: &str, id: &str, pane: SessionPane, tx: &mut Tx) {
     dormant::wake(app, plugin, dormant::Why::Use);
     let session = app.active_session_id().unwrap_or_default().to_owned();
+    // A dock panel (the terminal) set to open at the bottom goes there even when it is picked
+    // from the side region's + or New tab; the New tab it was picked from goes away.
+    let to_bottom = pane != SessionPane::Bottom && home_pane(app, plugin) == Some(SessionPane::Bottom);
     if !commands::run_menu_item(app, &format!("{plugin}.{id}"), &session, tx) {
-        app.open_side_tab(&crate::panels::panel_key(plugin, id), Some(pane), false, false, tx);
+        let target = if to_bottom { SessionPane::Bottom } else { pane };
+        app.open_side_tab(&crate::panels::panel_key(plugin, id), Some(target), false, false, tx);
+    }
+    if to_bottom {
+        crate::panels::leave_new_tab_for_bottom(app, pane);
     }
 }
 

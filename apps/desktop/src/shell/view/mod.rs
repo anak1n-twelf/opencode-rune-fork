@@ -249,11 +249,10 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .then(|| rune::region_with("titlebar", bar_inputs, || titlebar::titlebar(s, p, cx).unwrap_or_else(el)))
         .map(|bar| {
             // Settings › Bottom navigation moves a narrow window's row to its foot (`order-last`).
-            // The row shares the sidebar's material (fill and blur), so the two read as one surface
-            // whose end the sidebar's rounded corner curves below.
-            // The band's fill reaches one gutter below its row, so the strip above the page card is
-            // the same material the row and the sidebar draw.
-            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h + inset).pb(inset).pl(inset_l).pr(inset_r).fill(p.bg_deep).transition(rune::Transition::none()).child(bar);
+            // Geometry exactly as shipped. The row carries the plugin's "sidebar & top bar" material
+            // over its own height only; the sidebar starts below it, so the two never overlap, and
+            // the gutters around the cards show the window's background (the wallpaper) as is.
+            let mut band = el().key("titlebar-band").role("banner").h(chrome().row_h).pl(inset_l).pr(inset_r).fill(crate::plugin_host::appearance::frame_fill(s, p)).transition(rune::Transition::none()).child(bar);
             let band_blur = crate::plugin_host::appearance::blur(s);
             if band_blur > 0.0 {
                 band = band.backdrop_blur(band_blur);
@@ -273,23 +272,19 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
     let settings_p = crate::plugin_host::appearance::settings_palette(s, &p);
     let surface = |frame: El| {
         let section = if s.settings_open() { crate::plugin_host::appearance::Section::Panels } else { crate::plugin_host::appearance::Section::Chat };
-        // The home and new-session screens are a card, not a full-bleed page: with a wallpaper behind
-        // them the card keeps a near-solid fill so its rounded edge reads, as the shipped screen does.
-        let card = crate::plugin_host::appearance::active(s)
-            && matches!(&*s.route, Route::Draft(_) | Route::Home | Route::Automations);
-        let fill = if card { p.bg_base.alpha(0.94) } else { crate::plugin_host::appearance::tint(s, &p, p.bg_base, section) };
-        // The card keeps the 8 pt gutter on its start edge too: the menu's surface fills that strip,
-        // so the card never mounts over the menu and the strip reads as part of the rail.
-        let mut frame = frame.grow(1.0).shrink().ml(inset).mt(chrome().top() + inset).mr(inset).mb(inset + bottom_reserve + chrome().foot())
+        // Every page (a session, a new session, Home, Automations) takes the "conversation" material
+        // (Settings the "menus & dialogs" one), with the plugin's blur behind it.
+        let fill = crate::plugin_host::appearance::tint(s, &p, p.bg_base, section);
+        // The shipped frame's geometry, unchanged (`ml/mr` inset, `mt` the chrome's top, `mb` 8 pt):
+        // a plugin's appearance only changes its fill, blur and edges.
+        // Maximized, the side region takes the chat panel's room: the page keeps only its start gutter.
+        let maximized = crate::panels::state::side_maximized(s);
+        let frame = if maximized { frame.w(0.0).min_w(0.0).opacity(0.0) } else { frame };
+        let mut frame = frame.grow(if maximized { 0.0 } else { 1.0 }).shrink().ml(inset).mt(crate::plugin_host::appearance::page_top(s)).mr(if maximized { 0.0 } else { inset }).mb(8.0 + bottom_reserve + chrome().foot())
             .radius(10.0).fill(fill).elevate(p.raised).clip_rounded(10.0);
         let blur = crate::plugin_host::appearance::blur(s);
         if blur > 0.0 {
             frame = frame.backdrop_blur(blur);
-        }
-        // A hairline keeps the card's rounded edge readable when the wallpaper behind it is the
-        // same picture that shows through its translucent fill.
-        if crate::plugin_host::appearance::active(s) {
-            frame = frame.border(1.0, p.text.alpha(0.14));
         }
         frame = crate::plugin_host::appearance::edges(s, frame, p, false);
         if switching { frame.motion(GLIDE).raise() } else { frame.motion(crate::panels::view::SIDE_SPRING).motion_snaps() }
@@ -457,6 +452,6 @@ pub(crate) fn project_or_dir(project: Option<&model::Project>, dir: &str) -> Str
 /// `Tracked` state it reads, but the palette, the chrome, the language (its direction) and the
 /// plugins' sidebar items, which are its inputs.
 fn sidebar_region(s: &App, p: &Pal) -> El {
-    let inputs = ((p.theme, p.generation, p.dark), format!("{:?}", chrome()), opencode_i18n::locale().id(), crate::plugin_host::surfaces_version(s));
+    let inputs = ((p.theme, p.generation, p.dark), format!("{:?}", chrome()), opencode_i18n::locale().id(), crate::plugin_host::surfaces_version(s), crate::plugin_host::appearance::stamp(s));
     rune::region_with("sidebar", inputs, || sidebar(s, p))
 }

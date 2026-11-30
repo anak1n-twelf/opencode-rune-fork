@@ -4,9 +4,9 @@
 use crate::{Half, string_enum};
 
 /// The contract version this crate describes.
-pub const CONTRACT: &str = "1.15";
+pub const CONTRACT: &str = "1.16";
 pub const CONTRACT_MAJOR: u16 = 1;
-pub const CONTRACT_MINOR: u16 = 15;
+pub const CONTRACT_MINOR: u16 = 16;
 
 string_enum! {
     /// A contribution kind, by its contract name.
@@ -15,7 +15,7 @@ string_enum! {
         Command = "command",
         /// Adds a panel: tabs in the session's side region.
         Panel = "panel",
-        /// Adds a row to Settings › Plugins.
+        /// Adds a row to Settings â€º Plugins.
         Setting = "setting",
         /// Adds a settings page, or a section on a host page.
         SettingsPage = "settingsPage",
@@ -255,7 +255,7 @@ impl ServiceName {
             Self::Popover => &["Open", "Toggle", "Close", "IsOpen"],
             Self::Dialog => &["Open", "Close", "IsOpen"],
             Self::Menu => &["OpenAsync"],
-            Self::Layout => &["OpenPanel", "TogglePanel", "ClosePanel", "PanelState", "OpenSettings", "NewDraft", "OpenDraft", "OpenProject", "Narrow", "PanelSidebar", "TogglePanelSidebar", "MovePanelSidebar", "OpenDrawerView", "RegionOpen", "RegionFocused", "OpenSession", "ToggleSideSplit", "Focus"],
+            Self::Layout => &["OpenPanel", "TogglePanel", "ClosePanel", "PanelState", "OpenSettings", "NewDraft", "OpenDraft", "OpenProject", "Narrow", "PanelSidebar", "TogglePanelSidebar", "MovePanelSidebar", "OpenDrawerView", "RegionOpen", "RegionFocused", "OpenSession", "ToggleSideSplit", "ToggleSideMaximize", "SideMaximized", "Focus"],
             Self::Links => &["Open", "Exists"],
             Self::Commands => &["Run", "Keybind"],
             Self::Theme => &["Current", "IsDark", "Resolve", "Font", "Changed"],

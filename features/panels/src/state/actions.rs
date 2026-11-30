@@ -496,6 +496,35 @@ pub fn select_side_tab(host: &mut dyn PanelsHost, key: &str, tx: &mut Tx) {
     }
 }
 
+/// A launcher entry picked from `pane`'s New tab opened in the bottom pane instead (the terminal
+/// while the dock is set to the bottom): that New tab goes, and the side region closes when it
+/// has nothing else to show, rather than staying open on an empty strip.
+pub fn leave_new_tab_for_bottom(host: &mut dyn PanelsHost, pane: SessionPane) {
+    let Some(sid) = host.panel_session_id().map(str::to_owned) else { return };
+    let new_tab = {
+        let side = host.side();
+        side.chosen_new_tab
+            .get(&pane)
+            .cloned()
+            .filter(|id| side.adding.iter().any(|n| n.id == *id))
+            .or_else(|| side.adding.iter().rev().find(|n| n.session_id == sid && n.pane == pane).map(|n| n.id.clone()))
+    };
+    if let Some(nid) = new_tab {
+        dismiss_side_new_tab(host, &nid);
+    }
+    let shared = host.shared_side_panel();
+    let side = host.side_mut();
+    let tabs_left = side.sessions.get(&sid).is_some_and(|st| {
+        let tabs = &st.tab_state.tabs;
+        tabs.all.iter().any(|k| crate::tabs::session_tab_pane(tabs, k) != SessionPane::Bottom)
+    });
+    let new_left = side.adding.iter().any(|n| n.session_id == sid && n.pane != SessionPane::Bottom);
+    if !tabs_left && !new_left {
+        side.maximized = false;
+        set_side_open(side, shared, &sid, false);
+    }
+}
+
 pub fn move_side_tab(host: &mut dyn PanelsHost, key: &str, pane: SessionPane, before: Option<&str>, tx: &mut Tx) {
     let Some(sid) = host.panel_session_id().map(str::to_owned) else { return };
     tx.instant();
@@ -508,10 +537,34 @@ pub fn move_side_tab(host: &mut dyn PanelsHost, key: &str, pane: SessionPane, be
         st.tab_state.tabs = move_session_tab(&st.tab_state.tabs, key, pane, before);
         if pane == SessionPane::Bottom {
             st.bottom_open = true;
-            return;
         }
     }
+    if pane == SessionPane::Bottom {
+        // The last tab dragged out of the side region closes it, as Desktop does, instead of
+        // leaving an empty region behind its "Select a file to open" placeholder.
+        let side_left = side.sessions.get(&sid).is_some_and(|st| {
+            let tabs = &st.tab_state.tabs;
+            tabs.all.iter().any(|k| crate::tabs::session_tab_pane(tabs, k) != SessionPane::Bottom)
+        });
+        if !side_left {
+            side.maximized = false;
+            set_side_open(side, shared, &sid, false);
+        }
+        return;
+    }
     set_side_open(side, shared, &sid, true);
+}
+
+/// The strip's maximize control: the open side region takes the chat panel's room, or gives it
+/// back (Desktop's `SideControls` maximize, `side-controls.tsx`).
+pub fn toggle_side_maximize(host: &mut dyn PanelsHost, tx: &mut Tx) {
+    if !super::side_open(host) {
+        host.side_mut().maximized = false;
+        return;
+    }
+    let on = !host.side().maximized;
+    host.side_mut().maximized = on;
+    tx.animated();
 }
 
 /// The tab strip's split control: opens a second side pane with the selected tab, or moves the

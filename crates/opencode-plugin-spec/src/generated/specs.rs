@@ -42,7 +42,7 @@ pub struct CommandSpec {
     pub group: Option<String>,
     /// Palette order, ascending. Commands without an order are listed after ordered commands.
     pub order: Option<i64>,
-    /// The Settings › Shortcuts section. Defaults to `general`.
+    /// The Settings â€º Shortcuts section. Defaults to `general`.
     pub section: Option<CommandSection>,
     /// The default keybind, such as `"mod+shift+t"`.
     pub bind: Option<String>,
@@ -137,7 +137,7 @@ pub struct PanelSpec {
 }
 impl_record!(PanelSpec, ["id", "title", "description", "icon", "order", "wide", "width", "transient", "launcher", "first", "fallback", "mobile", "enabled", "pane", "closed"], ["enabled", "isWide", "tabTitle", "list", "render", "label", "onClose", "onFocus", "closedTab", "restore"], []);
 
-/// A row in Settings › Plugins, under this plugin.
+/// A row in Settings â€º Plugins, under this plugin.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -268,7 +268,7 @@ pub struct ComposerPillSpec {
     /// Ascending order among plugin pills.
     pub order: Option<i64>,
 }
-impl_record!(ComposerPillSpec, ["id", "order"], ["show", "renderMenu", "run"], []);
+impl_record!(ComposerPillSpec, ["id", "order"], ["show", "renderMenu", "run", "dismiss"], []);
 
 /// Renders the fenced code blocks of some languages as your own UI.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -354,7 +354,7 @@ pub struct ThemeVariant {
 }
 impl_record!(ThemeVariant, ["seeds", "overrides"], [], []);
 
-/// A color theme, listed in Settings › Appearance as `<plugin>:<id>`.
+/// A color theme, listed in Settings â€º Appearance as `<plugin>:<id>`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[non_exhaustive]
@@ -392,7 +392,7 @@ impl_record!(FileViewerSpec, ["id", "title", "extensions"], ["render"], []);
 pub struct ServerSourceSpec {
     /// Its id within the plugin.
     pub id: String,
-    /// Its name in Settings › Servers.
+    /// Its name in Settings â€º Servers.
     pub title: String,
     /// Ascending order among sources.
     pub order: Option<i64>,

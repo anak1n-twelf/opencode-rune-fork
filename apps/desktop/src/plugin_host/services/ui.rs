@@ -303,6 +303,20 @@ fn layout(lua: &Lua, p: &Rc<str>, t: &Table) -> mlua::Result<()> {
             Ok(())
         })
     })?;
+    // The side region's maximize control (Desktop's `SideControls`): it takes the chat panel's room
+    // until restored or until the region closes.
+    method(lua, t, "ToggleSideMaximize", |_, ()| {
+        with_app("Layout:ToggleSideMaximize", |app| {
+            app.later(Box::new(|s: &mut App, tx: &mut rune::Tx| {
+                opencode_feature_panels::state::toggle_side_maximize(s, tx);
+                crate::plugin_host::bump();
+            }));
+            Ok(())
+        })
+    })?;
+    method(lua, t, "SideMaximized", |_, ()| {
+        with_app("Layout:SideMaximized", |app| Ok(opencode_feature_panels::state::side_maximized(app)))
+    })?;
     // `PanelSidebar.move` (`packages/plugin/src/gui/solid.ts`): one edge for every side panel.
     method(lua, t, "MovePanelSidebar", |_, side: String| {
         with_app("Layout:MovePanelSidebar", |app| {

@@ -211,8 +211,7 @@ pub(super) fn tab_bar<H: PanelsHost + 'static>(
                 .on_press_tx(move |s: &mut H, tx: &mut Tx| on_open_new_tab(s, pane, tx))
                 .on_secondary_press(move |s: &mut H, ev: PointerPress, tx: &mut Tx| on_open_add_menu(s, pane, ev, tx))
                 .child(icon(&ic::PLUS, 16.0).color(p.icon_muted)),
-        )
-        .children(end);
+        );
 
     // Every pane's strip is `--tabs-bar-height` tall; its controls end at the header's inset.
     let mut bar = row()
@@ -223,7 +222,9 @@ pub(super) fn tab_bar<H: PanelsHost + 'static>(
         .gap(8.0)
         .center_y()
         .window_drag()
-        .child(strip);
+        .child(strip)
+        // `session.panel.end` (split, maximize) sits at the strip's right end, beside the side toggle.
+        .children(end);
 
     if pane == SessionPane::Bottom {
         bar = bar.child(

@@ -665,22 +665,65 @@ fn ring_icons(view: f32, stroke: f32, percent: u32) -> (u32, Option<u32>) {
 
 /// `ui.segmented`: the app's segmented control (`segmented-control-v2`): a 28 pt track on
 /// `layer-01` under a 0.5 pt `border-base` ring, each item 40 × 28 with its 16 pt icon, the picked
-/// one on `bg-base` with a 0.5 pt `border-strong` ring.
+/// one on `bg-base` with a 0.5 pt `border-strong` ring. An item without an icon (contract 1.16)
+/// shows its label as text and takes an even share of the track's width, so a track set to
+/// `w = "full"` lays its text items out edge to edge.
 fn segmented(a: &mut NodeArgs) -> Result<El, String> {
     let pal = p(a);
     let value = a.string("value").unwrap_or_default().to_owned();
     let Some(Data::List(items)) = a.data("items") else { return Err("ui.segmented needs items".into()) };
-    let mut track = row().h(28.0).center_y().radius(6.0).fill(pal.layer1).box_shadow(Pal::ring_out(pal.border));
+    // Text items read as the app's buttons: the picked one is a Neutral button (as "+ Connect" in
+    // Settings › Providers), the rest ghost buttons, on a track with no fill of its own.
+    let text_mode = items.iter().any(|item| item.get("icon").as_str().unwrap_or_default().is_empty());
+    let mut track = if text_mode {
+        row().h(28.0).center_y().gap(2.0).radius(8.0)
+    } else {
+        row().h(28.0).center_y().radius(6.0).fill(pal.layer1).box_shadow(Pal::ring_out(pal.border))
+    };
     for item in items {
         let id = item.get("id").as_str().unwrap_or_default().to_owned();
         let label = item.get("label").as_str().unwrap_or_default().to_owned();
-        let glyph = named_icon(item.get("icon").as_str().unwrap_or_default());
+        let icon_name = item.get("icon").as_str().unwrap_or_default().to_owned();
         let key = item.get("key").as_str().map_or_else(|| id.clone(), str::to_owned);
         let on = id == value;
-        let b = segmented_button(&pal, key, glyph, on, label);
+        let b = if icon_name.is_empty() { segmented_text(&pal, key, on, label) } else { segmented_button(&pal, key, named_icon(&icon_name), on, label) };
         track = track.child(if on { b } else { a.on_press_with(b, "onChange", vec![("value", Data::String(id))]) });
     }
     Ok(track)
+}
+
+/// A text item of `ui.segmented`, skinned as the kit's buttons: picked, a Neutral button
+/// (`bg_button_neutral` under the `button_neutral` elevation, `text_base` at 530); otherwise a
+/// ghost button (no fill, the kit's hover and press fills, muted 440 ink). 13 pt, 28 tall, 6 radius.
+fn segmented_text(p: &Pal, key: String, active: bool, label: String) -> El {
+    let k = kit(p);
+    let words = text(label.clone())
+        .font(TextStyle::new(13.0, if active { 530.0 } else { 440.0 }).lh(16.0).tracking(-0.04))
+        .color(if active { k.c.text_base } else { p.muted })
+        .group_color(k.c.text_base)
+        .truncate();
+    let mut cell = el()
+        .key(key)
+        .h(28.0)
+        .min_w(40.0)
+        .px(10.0)
+        .grow(1.0)
+        .radius(6.0)
+        .center()
+        .motion(Spring::NONE)
+        .role("radio")
+        .label(label)
+        .child(words)
+        .hover_group();
+    if active {
+        cell = cell.fill(k.c.bg_button_neutral);
+        for shadow in k.elevation.button_neutral.iter().cloned() {
+            cell = cell.box_shadow(shadow);
+        }
+    } else {
+        cell = cell.hover(k.c.hover).press(k.c.pressed);
+    }
+    cell
 }
 
 fn segmented_button(p: &Pal, key: String, glyph: &'static Icon, active: bool, help: String) -> El {

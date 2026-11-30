@@ -88,7 +88,7 @@ pub struct AppearanceState {
     pub right: f64,
     /// How much background shows through menus, dialogs and settings.
     pub panels: f64,
-    /// Backdrop blur in points, 0 to 40.
+    /// Backdrop blur in points, 0 to 100.
     pub blur: f64,
     /// Whether glass edges and elevation are enabled.
     pub glass: bool,
@@ -102,9 +102,9 @@ impl_record!(AppearanceState, ["sidebar", "chat", "composer", "right", "panels",
 pub struct UiSegmentedItem {
     /// What `onChange` receives.
     pub id: String,
-    /// Its icon.
-    pub icon: String,
-    /// Its accessible name and tooltip.
+    /// Its icon. Without one (since 1.16) the item shows its label as text and takes an even share of the track, so `w = "full"` on the control spreads text items edge to edge.
+    pub icon: Option<String>,
+    /// Its accessible name and tooltip; the visible text of an item without an icon.
     pub label: String,
     /// Its element's key. Defaults to `id`.
     pub key: Option<String>,

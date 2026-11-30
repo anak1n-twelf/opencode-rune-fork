@@ -149,10 +149,10 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let mut inner = contents(s, p, chrome().top() - row_h)
         .key("sidebar-inner")
         .pin(Some(0.0), Some(row_h), None, Some(0.0))
-        // The menu is an opaque rail, as the shipped shell draws it: a translucent menu takes the
-        // wallpaper's tone at each height, so its top and its body never read as one surface with
-        // the titlebar row above.
-        .fill(p.bg_deep)
+        // Docked under a plugin's appearance the sliding menu is clear: its material is the aside's
+        // own backdrop (`sidebar-material`), whose edge rides the laid-out width with the page card,
+        // so opening or closing moves only the rows. A peek floats, so it carries the material.
+        .fill(if crate::plugin_host::appearance::active(s) && !peek.shown() { Color::TRANSPARENT } else { crate::plugin_host::appearance::frame_fill(s, p) })
         .offset(x, 0.0)
         .offset_motion(slide)
         .opacity(opacity)
@@ -163,7 +163,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let tint = |c: Color| c.alpha((c.a * lift).min(1.0));
     let blur = k.get(&PEEK_SHADOW_BLUR);
     let material_blur = crate::plugin_host::appearance::blur(s);
-    if material_blur > 0.0 {
+    if material_blur > 0.0 && (peek.shown() || !crate::plugin_host::appearance::active(s)) {
         inner = inner.backdrop_blur(material_blur);
     }
     // A docked menu under a titlebar row has no rim along that row: its top edge is the row's own
@@ -182,7 +182,32 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     if away && !peek.shown() {
         inner = inner.inert().a11y_hidden();
     }
-    let aside = aside.w(if open { w } else { 0.0 } + GAP_ROOM);
+    let mut aside = aside.w(if open { w } else { 0.0 } + GAP_ROOM);
+    // The plugin's "sidebar & top bar" material for the docked menu: pinned to the aside's edges
+    // (less the gutter it reaches into), so its width is the aside's laid-out width in every frame
+    // of a slide, the same width the page card's edge follows; nothing of it moves on its own.
+    if crate::plugin_host::appearance::active(s) && !peek.shown() {
+        let mut backdrop = el().key("sidebar-material").pin(Some(0.0), Some(row_h), Some(GAP_ROOM), Some(0.0)).fill(crate::plugin_host::appearance::frame_fill(s, p));
+        if material_blur > 0.0 {
+            backdrop = backdrop.backdrop_blur(material_blur);
+        }
+        aside = aside.child(backdrop);
+        // The L's inner corner: where the menu meets the titlebar row, a fillet one gutter across
+        // (a square whose round cutout leaves the concave wedge), so the row and the menu read as one
+        // surface curving into the strip around the page card, as the shipped shell's single rail does.
+        if open {
+            let mut fillet = el()
+                .key("sidebar-material-corner")
+                .pin(None, Some(row_h), Some(0.0), None)
+                .size(GAP_ROOM, GAP_ROOM)
+                .fill(crate::plugin_host::appearance::frame_fill(s, p))
+                .cutout_circle([GAP_ROOM, GAP_ROOM], GAP_ROOM - 0.5, GAP_ROOM + 0.5);
+            if material_blur > 0.0 {
+                fillet = fillet.backdrop_blur(material_blur);
+            }
+            aside = aside.child(fillet);
+        }
+    }
     if peek.shown() {
         // Over the panel, which comes after it; the aside's clip would hide it.
         aside.child(inner.raise())
@@ -197,9 +222,7 @@ const GAP_ROOM: f32 = 8.0;
 /// A floating mount covers the panel gutter as additional end padding
 /// (`shell/shell.tsx`, `sidebar-peek.css`, 9b57cc05cb). Rows stay docked in place.
 fn surface_width(s: &App) -> f32 {
-    // The menu's surface runs one gutter into the 8 pt strip before the page, so the gap shows the
-    // menu (not the wallpaper) and the page card's rounded corner curves on it.
-    *s.sidebar_w + GAP_ROOM
+    *s.sidebar_w + if s.layout.peek.shown() { GAP_ROOM } else { 0.0 }
 }
 
 /// What the sidebar holds, `w` wide from `top` down: the header line where the traffic lights
@@ -215,7 +238,7 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .w(surface_width(s))
         .pt(top)
         .pl(INSET_START)
-        .pr(INSET_END + GAP_ROOM)
+        .pr(if s.layout.peek.shown() { INSET_END + GAP_ROOM } else { INSET_END })
         .pb(10.0)
         // Shares the session header's 48px centre line with the traffic lights; drags the window.
         // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).
@@ -242,7 +265,45 @@ fn contents(s: &App, p: &Pal, top: f32) -> El {
         .child(if crate::tabs::groups::on(s) { tab_groups::controls(s, p) } else { el().key("tabs-gap").w_full().h(16.0) })
         .child(list(s, p))
         .children(sidebar_footer_slot(s, p))
-        .children(crate::plugin_host::sidebar_items(s, p))
+        .children(foot(s, p))
+}
+
+/// The sidebar's foot (Desktop's `vertical-tabs-footer`): a hairline under the list, then the
+/// plugins' titlebar items at the start and, in project navigation, Settings at the end.
+fn foot(s: &App, p: &Pal) -> Option<El> {
+    let items = crate::plugin_host::sidebar_items(s, p);
+    let settings = s.project_navigation().then(|| {
+        let on = s.settings_open();
+        let ink = if on { p.text } else { p.faint };
+        row()
+            .key("sidebar-settings")
+            .role("button")
+            .label(t!("sidebar.settings"))
+            .help_keys(crate::keymap::Bind::Settings.keycaps())
+            .h(28.0)
+            .px(8.0)
+            .gap(8.0)
+            .center_y()
+            .radius(6.0)
+            .focus_inset(p)
+            .hover(p.hover)
+            .press(p.pressed)
+            .hover_group()
+            .child(icon(&ic::SETTINGS_GEAR, 16.0).color(ink).group_color(p.text))
+            .child(text(t!("sidebar.settings")).font(TextStyle::new(13.0, 440.0).lh(16.0)).color(ink).group_color(p.text))
+            .on_press_tx(|s: &mut App, tx| s.toggle_settings(tx))
+    });
+    if items.is_none() && settings.is_none() {
+        return None;
+    }
+    Some(
+        col()
+            .key("sidebar-foot")
+            .w_full()
+            .mt(8.0)
+            .child(el().key("sidebar-foot-rule").w_full().h(1.0).fill(p.border))
+            .child(row().key("sidebar-foot-row").w_full().pt(6.0).center_y().children(items).child(spacer()).children(settings)),
+    )
 }
 
 /// Plugins' `sidebar.footer` slot: their rows at the sidebar's foot, above the titlebar items,
@@ -298,7 +359,9 @@ fn actions(s: &App, p: &Pal, home: bool, new: impl Fn() -> El) -> Vec<El> {
         out.push(new());
         out.push(search());
         out.push(automations());
-        out.push(settings());
+        // Settings sits at the end of the sidebar's foot ([`foot`]), as Desktop's vertical tabs footer
+        // draws it (`vertical-tabs-settings`).
+        let _ = &settings;
     } else {
         out.push(home_row());
         out.push(search());

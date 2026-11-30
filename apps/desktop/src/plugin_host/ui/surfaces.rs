@@ -296,7 +296,7 @@ pub fn sidebar_items(app: &App, p: &Pal) -> Option<El> {
     let icons: Vec<El> = icons.into_iter().map(|(_, el)| el).collect();
     let pills: Vec<El> = pills.into_iter().map(|(_, el)| el).collect();
     let row_of_icons = (!icons.is_empty()).then(|| row().key("vertical-tabs-footer-icons").gap(2.0).center_y().children(icons));
-    Some(col().key("vertical-tabs-footer").mt(8.0).gap(4.0).w_full().items_start().children(row_of_icons).children(pills))
+    Some(col().key("vertical-tabs-footer").gap(4.0).items_start().children(row_of_icons).children(pills))
 }
 
 /// The pills plugins put in the composer lane after the app's own (`SessionPluginPills`): their
@@ -304,13 +304,13 @@ pub fn sidebar_items(app: &App, p: &Pal) -> Option<El> {
 /// one without runs `run`.
 pub fn pill_views(app: &App, p: &Pal, session: &str) -> Vec<El> {
     let directory = app.session(session).map_or("", |s| s.directory.as_str()).to_owned();
-    let found = each::<(), _>(app, |c| c.composer_pills.iter().map(|c| (c.key, c.spec.id.clone(), c.f("show").cloned(), c.f("renderMenu").is_some(), c.f("run").cloned())).collect());
+    let found = each::<(), _>(app, |c| c.composer_pills.iter().map(|c| (c.key, c.spec.id.clone(), c.f("show").cloned(), c.f("renderMenu").is_some(), c.f("run").cloned(), c.f("dismiss").cloned())).collect());
     // A pill's plugin starts at the next turn: at a launch that is just after the first frame
     // (`first_screen`), so the pill comes as soon as its plugin can answer.
     want_asleep(app, &found, true);
     found
         .into_iter()
-        .filter_map(|(i, (key, id, show, menu, run))| {
+        .filter_map(|(i, (key, id, show, menu, run, dismiss))| {
             let script = app.plugins.list[i].script()?;
             let props = map([("sessionId", Data::String(session.to_owned())), ("directory", Data::String(directory.clone()))]);
             let view: opencode_plugin_spec::ComposerPillView = cx::enter(app, || script.eval_fn::<Data>(show.as_ref()?, props.clone()).ok())?.decode().ok()?;
@@ -331,6 +331,25 @@ pub fn pill_views(app: &App, p: &Pal, session: &str) -> Vec<El> {
                 pill = pill.pl(8.0).gap(6.0).child(el().size(16.0, 16.0).center().child(glyph));
             }
             pill = pill.child(text(view.label).font(crate::view::UI).color(p.text).truncate().max_w(260.0).shrink().min_w(0.0));
+            // A pill that can be put away ends in a small close button (`dismiss`, contract 1.16).
+            if let Some(dismiss) = dismiss {
+                let close_props = props.clone();
+                pill = pill.pr(4.0).child(
+                    el().key(format!("{anchor}-dismiss"))
+                        .role("button")
+                        .label_static(opencode_i18n::t!("common.close"))
+                        .size(18.0, 18.0)
+                        .radius(4.0)
+                        .center()
+                        .hover(p.hover)
+                        .press(p.pressed)
+                        .on_press_tx(move |s: &mut App, tx: &mut Tx| {
+                            tx.instant();
+                            commands::spawn(s, i, &dismiss, close_props.clone(), tx);
+                        })
+                        .child(rune::icon(&rune_theme_opencode::icons::CLOSE, 12.0).color(p.icon_muted)),
+                );
+            }
             Some(pill.on_press_tx(move |s: &mut App, tx: &mut Tx| {
                 tx.instant();
                 if menu {

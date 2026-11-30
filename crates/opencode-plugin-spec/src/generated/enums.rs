@@ -106,7 +106,7 @@ string_enum! {
 }
 
 string_enum! {
-    /// The section of Settings › Shortcuts that lists a command.
+    /// The section of Settings â€º Shortcuts that lists a command.
     pub enum CommandSection {
         /// App-wide commands.
         General = "general",
@@ -140,9 +140,9 @@ string_enum! {
     pub enum MenuName {
         /// The + menu before the side panel's tabs, and the New tab view.
         SessionPanel = "session.panel",
-        /// The Add server menu in Settings › Servers.
+        /// The Add server menu in Settings â€º Servers.
         ServerAdd = "server.add",
-        /// The menu of each server row in Settings › Servers. `run` receives the row's server key.
+        /// The menu of each server row in Settings â€º Servers. `run` receives the row's server key.
         ServerRow = "server.row",
     }
 }
@@ -196,9 +196,9 @@ string_enum! {
 string_enum! {
     /// A host settings page a settings page can add a section to.
     pub enum HostSettingsPage {
-        /// Settings › General.
+        /// Settings â€º General.
         General = "general",
-        /// Settings › Servers.
+        /// Settings â€º Servers.
         Servers = "servers",
     }
 }
@@ -574,7 +574,7 @@ string_enum! {
         Side = "side",
         /// The bottom pane, under the conversation and the side pane.
         Bottom = "bottom",
-        /// Where Settings › Terminal places a new terminal: the side or the bottom pane.
+        /// Where Settings â€º Terminal places a new terminal: the side or the bottom pane.
         Dock = "dock",
     }
 }

@@ -20,10 +20,10 @@ use crate::tabs::{ClosedSideTab, SessionTabState, SessionTabs, session_pane_tab,
 use crate::{Launch, PanelLauncherDesc, PanelRegistration, PanelTabDesc, SessionPane};
 
 pub use actions::{
-    adopt_child_strip, begin_keeping_keyboard, close_side_tab, dismiss_side_new_tab, end_keeping_keyboard, finish_show_pane_tab,
+    adopt_child_strip, begin_keeping_keyboard, close_side_tab, dismiss_side_new_tab, leave_new_tab_for_bottom, end_keeping_keyboard, finish_show_pane_tab,
     hide_side_tab, keeping_keyboard, move_side_tab, open_side_new_tab, open_side_tab, open_side_tab_for_session,
     promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_side_tab, show_pane_tab, show_side_tab, sync_empty_side,
-    toggle_bottom_region, toggle_side_region, toggle_side_split,
+    toggle_bottom_region, toggle_side_maximize, toggle_side_region, toggle_side_split,
 };
 pub use resolve::resolve_side_region;
 
@@ -538,6 +538,9 @@ pub struct SideState {
     pub background_open: BackgroundOpen,
     /// Blocks an extra `⌘W` right after closing the side region's last tab from closing the session.
     pub close_guard: CloseTabGuard,
+    /// The side region takes the chat panel's room (Desktop's `SideControls` maximize). Not stored:
+    /// a launch starts restored, and it only applies while the side region is open.
+    pub maximized: bool,
     /// The side region's last tab, still drawn while closing it slides the region shut.
     pub closing: closing::State,
     /// Active strip context menu (tab right-click menu or `+` launcher dropdown).
@@ -581,6 +584,7 @@ impl Default for SideState {
             active_pane_focus: SessionPane::Side,
             background_open: BackgroundOpen::Idle,
             close_guard: CloseTabGuard::Disarmed,
+            maximized: false,
             closing: Default::default(),
             menu: SideMenu::Closed,
             strips: Rc::default(),
@@ -675,6 +679,11 @@ pub fn find_panel(host: &dyn PanelsHost, plugin: &str) -> Option<PanelRegistrati
 /// it into its views and keeps it open for when the window widens, as Desktop's `sideVisible`).
 pub fn side_open(host: &dyn PanelsHost) -> bool {
     side_stored_open(host) && !host.narrow()
+}
+
+/// Whether the open side region takes the chat panel's room.
+pub fn side_maximized(host: &dyn PanelsHost) -> bool {
+    host.side().maximized && side_open(host)
 }
 
 /// Whether `session`'s side region is open, respecting `sharedSidePanel` (#64950).

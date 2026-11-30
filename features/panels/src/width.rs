@@ -56,12 +56,21 @@ pub fn side_wide(host: &dyn PanelsHost) -> bool {
 
 /// The chat panel's width beside an open side region (`resizedWidth`).
 pub fn chat_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
+    // Maximized, the side region takes the whole row: the chat panel keeps no room.
+    if crate::state::side_maximized(host) {
+        return 0.0;
+    }
     let (width, resized) = stored_session_width(host);
     clamp_session_width(width, session_row_available(host, zoomed_w), side_wide(host), resized)
 }
 
 /// The side region's open width: what the chat panel leaves of the row.
 pub fn side_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
+    // Maximized, the gap the chat panel kept beside it is the side region's too: the row is the
+    // sidebar, one gutter, the side region and one gutter, as with the chat panel alone.
+    if crate::state::side_maximized(host) {
+        return session_row_available(host, zoomed_w) + ROW_GAP;
+    }
     (session_row_available(host, zoomed_w) - chat_width(host, zoomed_w)).max(0.0)
 }
 

@@ -98,7 +98,7 @@ impl PanelsHost for App {
             c.bottom,
         )
             .hash(&mut h);
-        PanelChrome { top: c.top(), foot: c.foot(), stamp: h.finish() }
+        PanelChrome { top: crate::plugin_host::appearance::page_top(self), foot: c.foot(), stamp: h.finish() }
     }
 
     fn knobs(&self) -> &Knobs {
