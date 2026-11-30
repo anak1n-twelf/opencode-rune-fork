@@ -58,6 +58,7 @@ pub(super) fn header(s: &App, p: &Pal, info: Option<&SessionInfo>, t: Option<&Tr
             (i.id.clone(), i.parent.clone(), i.title.clone(), dir.to_owned(), i.project.clone(), trail, crate::plugin_host::services::session_version(s, &i.id), generating)
         }),
         crate::plugin_host::surfaces_version(s),
+        crate::plugin_host::appearance::stamp(s),
     );
     rune::region_with("session-header", inputs, || header_in(s, p, info, t, ""))
 }
@@ -153,8 +154,14 @@ pub(crate) fn header_in(s: &App, p: &Pal, info: Option<&SessionInfo>, _t: Option
     // Official `--session-header-inset-end`: `10px` when vertical tabs / Inbox, `12px` in Top tabs
     // (`packages/app/src/shell/shell.tsx:217`, `session-identity-header.tsx:57`, `.css:97`).
     let inset_end = if s.tab_layout().has_sidebar() { 10.0 } else { 12.0 };
-    row()
-        .key(header_key(scope))
+    let mut bar = row().key(header_key(scope));
+    if let Some((fill, blur)) = opencode_ui::style::header_material() {
+        bar = bar.fill(fill);
+        if blur > 0.0 {
+            bar = bar.backdrop_blur(blur);
+        }
+    }
+    bar
         .h(48.0)
         .pl(10.0)
         .pr(inset_end)

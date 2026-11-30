@@ -109,6 +109,13 @@ pub fn sync(app: &App, p: &Pal) {
     let composer_blur = if state.composer > 0.0 { state.blur } else { 0.0 };
     opencode_ui::style::set_composer_material(composer, composer_blur, state.composer > 0.0 && state.glass);
 
+    // The header adds no layer of its own: the page already paints the conversation's colour, so a
+    // second tint would darken the bar against the page. It frosts what passes under it instead,
+    // with a floor of 16 pt so a slider left at zero still reads as glass rather than a hole
+    // (Pond keeps 18 px for its menus whatever the slider says).
+    let header = (state.chat > 0.0).then(|| (rune::Color::TRANSPARENT, state.blur.max(16.0)));
+    opencode_ui::style::set_header_material(header);
+
     let overlay = tint(app, p, p.layer1, Section::Panels);
     // Pond's menus and dialogs stay readable over moving art: their CSS keeps at least 18 px of
     // frost whatever the large surfaces' blur says (pond-desktop/src/styles.css).

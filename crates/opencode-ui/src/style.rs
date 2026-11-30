@@ -84,6 +84,22 @@ pub fn composer_surface(surface: El, p: &Pal) -> El {
     if glass { glass_edges(surface, p, true) } else { surface }
 }
 
+thread_local! {
+    /// The session header's frosted fill and backdrop blur while the chat is see-through: the
+    /// timeline then scrolls behind it instead of fading out under its bottom edge.
+    static HEADER_MATERIAL: std::cell::Cell<Option<(Color, f32)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sets (or clears) the session header's material for the frame being built.
+pub fn set_header_material(material: Option<(Color, f32)>) {
+    HEADER_MATERIAL.set(material.map(|(fill, blur)| (fill, blur.max(0.0))));
+}
+
+/// The session header's frosted fill and blur, when the timeline scrolls behind it.
+pub fn header_material() -> Option<(Color, f32)> {
+    HEADER_MATERIAL.get()
+}
+
 /// The menu/dialog surface fill after the shell's current material request.
 pub fn overlay_fill(p: &Pal) -> Color {
     OVERLAY_MATERIAL.with(|m| m.get().map_or(p.layer1, |(fill, _, _)| fill))
