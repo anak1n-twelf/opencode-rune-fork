@@ -58,9 +58,15 @@ pub fn ensure_workspace_files(host: &mut dyn FilesHost, session_id: &str) {
         ws.expanded_dirs.insert("src".into());
         ws.expanded_dirs.insert("src/net".into());
         for (path, text) in contents {
-            ws.docs
-                .entry(path.clone())
-                .or_insert_with(|| wrap.doc(&path, &text));
+            if !ws.docs.contains_key(&path) {
+                if let Some(table) = delimited::Table::parse(&path, &text) {
+                    ws.tables.insert(path.clone(), table.into());
+                }
+                if let Some(page) = html::Page::parse(&path, &text) {
+                    ws.html.insert(path.clone(), page);
+                }
+                ws.docs.insert(path.clone(), wrap.doc(&path, &text));
+            }
         }
         ws.tree_load.step(TreeLoadEvent::Loaded);
         ws.rebuild_tree();
@@ -219,12 +225,22 @@ pub fn ensure_file_loaded(host: &mut dyn FilesHost, session_id: &str, path: &str
         .is_some_and(video::FileVideo::failed)
         || host.files().video_auth_failed(session_id, path);
     if video::is_video(path) && !failed {
+        // `session_physical_directory` resolves aliased workspaces via `pinned_local_root`, which
+        // enforces the browser HTML preview scope (`is_safe_workspace_root`, official
+        // `packages/gui-plugins/src/browser/disk/preview-scope.ts`) and returns `None` for broad
+        // physical folders such as `$HOME` or `$HOME/Downloads`. Official streams videos in any
+        // workspace directory (`packages/app/src/workspaces/files/model.tsx`), so fall back to
+        // `directory` (matching `boot.rs`'s markdown image fetch); `video::source` still enforces
+        // strict `browser_policy::verify_within_root` (`O_NOFOLLOW`/non-reparse, local fixed
+        // drive, existing regular file strictly inside `video_dir`), so refused symlink/junction,
+        // UNC/autofs, and missing paths remain rejected.
         let video_dir = if server.is_local() {
             host.session_physical_directory(session_id)
+                .unwrap_or_else(|| directory.clone())
         } else {
-            Some(directory.clone())
+            directory.clone()
         };
-        if let Some(source) = video_dir.as_deref().and_then(|d| video::source(Some(&server), d, path)) {
+        if let Some(source) = video::source(Some(&server), &video_dir, path) {
             let pane = host.files_mut();
             pane.reads.clear(session_id, path);
             let wrap = pane.wrap;
@@ -256,14 +272,12 @@ pub fn ensure_file_loaded(host: &mut dyn FilesHost, session_id: &str, path: &str
         // Password-protected remote server: never put `auth_token` in a URL; download via
         // `Authorization` header off the UI thread on native (on wasm32 fall through to `read_file`).
         #[cfg(not(target_arch = "wasm32"))]
-        if server.has_auth()
-            && let Some(dir) = video_dir
-        {
+        if server.has_auth() {
             let pane = host.files_mut();
             pane.reads.clear(session_id, path);
             let wrap = pane.wrap;
             let waker = pane.waker.clone();
-            if pane.auth_videos.start(&server, &dir, session_id, path, waker) {
+            if pane.auth_videos.start(&server, &video_dir, session_id, path, waker) {
                 let ws = pane.sessions.entry(session_id.to_owned()).or_default();
                 ws.docs.entry(path.to_owned()).or_insert_with(|| wrap.doc(path, ""));
                 return;
@@ -375,6 +389,53 @@ pub fn open_workspace_file_for_session(
         return;
     }
     open_workspace_file_in_viewer(host, sid, path, preview, lines, steal_focus, false, tx);
+}
+
+/// Opens `path` directly in the Files viewer (preserving Markdown/image/SVG/video/CSV/Office
+/// previews, while never bouncing to an isolated browser `oc-preview://` tab). Used for agent
+/// non-HTML `preview` requests so a normalized path can never mint a user-driven HTML preview.
+pub fn open_workspace_file_viewer(
+    host: &mut dyn FilesHost,
+    sid: &str,
+    path: &str,
+    preview: bool,
+    lines: Option<(u32, u32)>,
+    steal_focus: bool,
+    tx: &mut Tx,
+) {
+    open_workspace_file_in_viewer(host, sid, path, preview, lines, steal_focus, false, tx);
+}
+
+/// Prepares `path` in `sid` for a fresh agent preview open, mirroring `watch::reload` for videos
+/// and `file/renderer.tsx:666` (`files.sync(..., { force: true })`) for other files.
+/// Returns `true` when the caller should follow up with `read_file(host, sid, path, true)`
+/// after opening the tab (never `true` for videos or placeholder `Loading` docs with no read
+/// running yet).
+pub fn prepare_preview_reload(host: &mut dyn FilesHost, sid: &str, path: &str) -> bool {
+    if video::is_video(path) {
+        let pane = host.files_mut();
+        pane.reads.clear(sid, path);
+        pane.forget_video_auth(sid, path);
+        if let Some(ws) = pane.sessions.get_mut(sid) {
+            ws.videos.remove(path);
+            ws.docs.remove(path);
+        }
+        return false;
+    }
+    let pane = host.files_mut();
+    let running = pane.reads.running(sid, path);
+    let Some(ws) = pane.sessions.get_mut(sid) else {
+        return running;
+    };
+    let has_content = ws.docs.get(path).is_some_and(|d| d.content().has_content());
+    if ws
+        .docs
+        .get(path)
+        .is_some_and(|d| d.content().is_missing() || d.content().is_failed())
+    {
+        ws.invalidate_document(path);
+    }
+    has_content || running
 }
 
 /// Opens `path` directly in the Files code viewer in forced source mode (never bouncing back to

@@ -16,12 +16,14 @@ use opencode_ui::prompt_history::Entry;
 pub mod drag;
 pub mod edit;
 pub mod machine;
+pub mod restore;
 pub mod run;
 pub mod view;
 
 pub use edit::{base_rows, composer_draft, confirm_edit, edit_queued, editing, key, leave_edits, rows};
+pub use restore::{Removed, RestoreTask, execute_restore, unwithdraw};
 pub use run::{QueueJob, QueueReply, RewriteTask, Run, Runs, apply_reply, execute_rewrite};
-pub use view::{alternate_hint, panel, pending_label};
+pub use view::{alternate_hint, panel, pending_label, row_key};
 
 use crate::send_failed::{self, SendFailedHost, Sent, State as SendState};
 use machine::{Effect, Event, Operation, Stage};
@@ -96,6 +98,10 @@ pub trait QueueHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
     fn write_quiet(&mut self, write: Write) -> Offered {
         if self.write(write) { Offered::Sent } else { Offered::NoWriter }
     }
+    /// Whether a steered row flies out of the tray into its bubble (Smooth timeline).
+    fn queue_flights(&self) -> bool {
+        false
+    }
     /// Builds the write used to send `prompt` to `session` (`Send`).
     fn send_write(&self, session: &str, prompt: Prompt) -> Write {
         Write::Send { session: session.to_owned(), prompt }
@@ -165,9 +171,16 @@ pub trait QueueHost: opencode_kernel::AppEnv + opencode_kernel::AppFeedback {
     }
     /// Marks shared server peer data dirty so sibling windows repaint.
     fn on_peer_touch(&mut self) {}
-    /// Offers an undo toast for a removed queued prompt.
-    fn offer_undo_removed(&mut self, session: &str, text: String, files: Vec<Attachment>) {
-        let _ = (session, text, files);
+    /// Offers an undo toast for a removed queued prompt, whose Undo hands `removed` to
+    /// [`unwithdraw`].
+    fn offer_undo_removed(&mut self, session: &str, removed: Removed) {
+        let _ = (session, removed);
+    }
+    /// Whether a prompt queued to `session` now would wait its turn (a turn is running) rather
+    /// than run at once.
+    fn queue_can_wait(&self, session: &str) -> bool {
+        let _ = session;
+        false
     }
     /// Shows a wire-error failure toast.
     fn toast_failed_wire(&mut self, title: &str, error: &WireError);
@@ -268,10 +281,7 @@ pub fn first_queued(host: &mut dyn QueueHost, session: &str, id: &str, after: Ve
 /// Steers the first queued prompt when the normal-mode composer is empty (`Mod+Enter`, `#63111`).
 /// Only acts while the queue is idle so a second press never skips a busy first row.
 pub fn steer_first(host: &mut dyn QueueHost, session: &str) {
-    if host.queue_ops().get(session).is_some_and(|q| !matches!(q.state, machine::State::Idle)) {
-        return;
-    }
-    let Some(first) = edit::rows(host, session).into_iter().next().filter(|r| !r.pending) else {
+    let Some(first) = first_steerable(host, session) else {
         return;
     };
     let promoted_waiting = host
@@ -284,6 +294,15 @@ pub fn steer_first(host: &mut dyn QueueHost, session: &str) {
     }
     let now = host.clock();
     step_queue(host, session, Event::SteerFirstRequested { now });
+}
+
+/// The row [`steer_first`] would steer: the strip's first, unless it is pending or a change is
+/// on its way. A flight launched for it lands; with none, nothing flies.
+pub fn first_steerable(host: &dyn QueueHost, session: &str) -> Option<machine::Row> {
+    if host.queue_ops().get(session).is_some_and(|q| !matches!(q.state, machine::State::Idle)) {
+        return None;
+    }
+    edit::rows(host, session).into_iter().next().filter(|r| !r.pending)
 }
 
 /// Steers a queued prompt (sends it now when the turn has stopped).
@@ -301,13 +320,6 @@ pub fn withdraw(host: &mut dyn QueueHost, session: &str, id: &str) {
     let queued = host.inboxes().get(session).is_some_and(|i| i.queued().any(|i| i.id == id));
     let id = id.to_owned();
     queue_op(host, session, if queued { Operation::Remove { id } } else { Operation::Delete { id } });
-}
-
-/// Undo on a removed queued prompt's toast: its words and files come back into `session`'s
-/// composer after anything typed there (its saved draft when another page shows), ready to
-/// queue again. Re-queued by itself it would go with today's agent and model, not its own.
-pub fn unwithdraw(host: &mut dyn QueueHost, session: &str, text: String, files: Vec<Attachment>) {
-    let _ = edit::apply_draft_effect(host, session, Effect::Merge { text, files, paths: Vec::new() });
 }
 
 /// Withdraws a queued prompt into the composer, after anything already typed there, once the
@@ -400,22 +412,26 @@ pub fn queue_settled(host: &mut dyn QueueHost, session: &str, attempt: u32, resu
                     inbox.set_delivery(id, Delivery::Queue);
                 }
                 Operation::Remove { id } | Operation::Undo { id, .. } | Operation::Delete { id } => {
+                    let at = inbox.queued().position(|i| i.id == *id).unwrap_or(0);
                     let item = inbox.items.iter().find(|i| i.id == *id).cloned();
                     inbox.remove(id);
-                    // Removed (not taken back into the composer, which keeps it anyway): offered back.
+                    // Removed (not taken back into the composer, which keeps it anyway): offered
+                    // back as the server held it, to go back where it was.
                     if let (Some(item), false) = (item, matches!(active, Operation::Undo { .. })) {
                         let files = model::user_files(&item.id);
                         let files = if files.is_empty() { item.files } else { files.to_vec() };
-                        removed_for_undo = Some((item.text, files));
+                        let payload = model::inbox_payload(&item.id);
+                        removed_for_undo = Some(Removed { text: item.text, files, delivery: item.delivery, payload, at });
                     }
                 }
                 Operation::Edit(_) | Operation::First { .. } | Operation::Reorder { .. } => {}
             }
         }
-        if let Some((text, files)) = removed_for_undo {
-            host.offer_undo_removed(session, text, files);
+        if let Some(removed) = removed_for_undo {
+            host.offer_undo_removed(session, removed);
         }
-        if let Operation::Undo { id, .. } = &active {
+        // Gone from the queue either way: an offer keeps its own copy of the files.
+        if let Operation::Remove { id } | Operation::Undo { id, .. } | Operation::Delete { id } = &active {
             model::set_user_files(id, Vec::new());
         }
         if let Operation::Steer { id } = &active {
@@ -428,7 +444,7 @@ pub fn queue_settled(host: &mut dyn QueueHost, session: &str, attempt: u32, resu
 }
 
 /// Each frame: confirmed rows' hiding expires and a change past its bound ends as it got.
-pub fn poll_timers(host: &mut dyn QueueHost, tx: &mut Tx) {
+pub fn poll_timers(host: &mut dyn QueueHost, tx: &mut Tx) -> bool {
     let now = host.clock();
     let due: Vec<String> = host
         .queue_ops()
@@ -436,6 +452,7 @@ pub fn poll_timers(host: &mut dyn QueueHost, tx: &mut Tx) {
         .filter(|(_, q)| q.due().is_some_and(|d| now + 1e-9 >= d))
         .map(|(s, _)| s.clone())
         .collect();
+    let changed = !due.is_empty();
     for session in due {
         let (stage, hidden) = match host.queue_ops().get(&session).and_then(|q| q.running()) {
             // An undo's cancel goes out at once, so it waits for its answer (`committed`).
@@ -448,6 +465,7 @@ pub fn poll_timers(host: &mut dyn QueueHost, tx: &mut Tx) {
     if let Some(next) = host.queue_ops().values().filter_map(machine::Queue::due).reduce(f64::min) {
         tx.wake_after(std::time::Duration::from_secs_f64((next - now).max(0.0)));
     }
+    changed
 }
 
 /// `session.inbox.*` in the server's copy (`App::apply_shared`): a delivered prompt joins
@@ -524,8 +542,13 @@ pub fn inbox_landed(host: &mut dyn QueueHost, ty: &str, data: &serde_json::Value
         ("session.inbox.delivered", Some(sf)) => send_failed::accept_send(sf, id),
         _ => false,
     };
-    sync_queue(host, sid);
-    admitted
+    let queued_now = !id.is_empty()
+        && ((ty == "session.inbox.delivery.changed" && Delivery::parse(&data["delivery"]) == Some(Delivery::Queue))
+            || (ty == "session.inbox.enqueued"
+                && data["item"]["type"] == "user"
+                && Delivery::parse(&data["item"]["delivery"]) == Some(Delivery::Queue)));
+    sync_queue(host, sid, queued_now.then(|| id.to_owned()));
+    admitted || queued_now
 }
 
 /// Replaces `sid`'s inbox with a freshly listed server snapshot and reconciles pending sends.
@@ -552,15 +575,15 @@ pub fn inbox_listed(host: &mut dyn QueueHost, sid: &str, rows: &[serde_json::Val
         send_failed::judge_sends_by_inbox(sf, sid, &ids);
         send_failed::check_sends(sf);
     }
-    sync_queue(host, sid);
+    sync_queue(host, sid, None);
 }
 
-fn sync_queue(host: &mut dyn QueueHost, sid: &str) {
+fn sync_queue(host: &mut dyn QueueHost, sid: &str, show: Option<String>) {
     // The queue hears the server's queued prompts whenever they change (`inbox.synced`).
     if let Some(queue) = host.queue_ops().get(sid) {
         let ids = host.inboxes().get(sid).map(|i| i.queued().map(|i| i.id.clone()).collect()).unwrap_or_default();
         let delivered = queue.doubted().is_some_and(|d| host.transcripts().get(sid).is_some_and(|t| t.messages.iter().any(|m| m.id() == d)));
-        step_queue(host, sid, Event::Synced { ids, delivered });
+        step_queue(host, sid, Event::Synced { ids, delivered, show });
     }
     host.on_inbox_changed(sid);
 }

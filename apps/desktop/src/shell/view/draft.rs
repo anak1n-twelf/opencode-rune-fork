@@ -32,12 +32,14 @@ pub(crate) fn draft_page(s: &App, p: &Pal, width: f32) -> El {
     } else {
         shipped()
     };
+    let after = crate::plugin_host::draft_composer_after_slots(s, p);
     let content = col()
         .key("draft-content")
         .w_full()
         .max_w(880.0)
         .child(wordmark)
-        .child(crate::egg::view::composer_wrap(s, wrap));
+        .child(crate::egg::view::composer_wrap(s, wrap))
+        .children((!after.is_empty()).then(|| col().key("plugin-draft-composer-after").w_full().mt(12.0).gap(8.0).children(after)));
     let above = match above_h {
         Some(h) => el().key("above").h(h).shrink(),
         None => el().key("above").grow(0.3),

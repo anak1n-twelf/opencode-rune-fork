@@ -153,7 +153,7 @@ mod native {
     /// Refuses an open past `OPEN_BURST` a second for this VM or `MAX_LIVE_TABS` live tabs for this plugin.
     /// Opens admitted but not yet run count toward the cap: they run a turn later (`app.later`).
     fn admit_open(app: &App, vm_id: u64, driver: &browser_pane::TabDriver) -> mlua::Result<PendingOpen> {
-        let live = app.workspace_panes.browser.host.tabs().iter().filter(|t| t.prompts.driver.as_ref() == Some(driver)).count();
+        let live = app.workspace_panes.browser.host.tabs().iter().filter(|t| !crate::plugin_host::native::embeds::is_embed_tab(app, t.id) && t.prompts.driver.as_ref() == Some(driver)).count();
         let pending = PENDING_OPENS.with_borrow(|p| p.get(driver).copied().unwrap_or(0));
         if live + pending >= MAX_LIVE_TABS {
             return Err(mlua::Error::runtime("browser.pane.tooManyTabs"));
@@ -269,6 +269,12 @@ mod native {
             }
             return match app.resolve_preview_target(Some(sid), trimmed, true) {
                 PreviewTarget::Preview { display_url, spec } => Ok(OpenTarget::Preview { display_url, spec }),
+                PreviewTarget::Refused("browser.address.home") => {
+                    Err(browser_pane::policy::Refusal::HomeWorkspace.agent_message(false).into())
+                }
+                PreviewTarget::Refused("browser.address.broad_workspace") => {
+                    Err(browser_pane::policy::Refusal::BroadWorkspace.agent_message(false).into())
+                }
                 PreviewTarget::Refused(_) | PreviewTarget::NotPreview => {
                     Err("The file:// URL is outside this session's workspace or cannot be opened.".into())
                 }
@@ -287,6 +293,12 @@ mod native {
         }
         match app.resolve_workspace_file_target(sid, trimmed, true) {
             PreviewTarget::Preview { display_url, spec } => Ok(OpenTarget::Preview { display_url, spec }),
+            PreviewTarget::Refused("browser.address.home") => {
+                Err(browser_pane::policy::Refusal::HomeWorkspace.agent_message(false).into())
+            }
+            PreviewTarget::Refused("browser.address.broad_workspace") => {
+                Err(browser_pane::policy::Refusal::BroadWorkspace.agent_message(false).into())
+            }
             PreviewTarget::Refused(_) | PreviewTarget::NotPreview => {
                 Err("The workspace file is outside this session's workspace or cannot be opened.".into())
             }

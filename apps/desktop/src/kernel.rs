@@ -249,13 +249,15 @@ pub fn build() -> Kernel<App> {
     b.register_escape_layer(EscapeLayer::new(
         "escape.peek",
         crate::overlays::escape_band::CHROME,
-        |s| !*s.sidebar_open && s.layout.peek.shown(),
+        |s| !*s.sidebar_open && s.peek_state().shown(),
         |s, _, tx| {
             s.queue_peek(crate::layout_state::PeekEvent::Escape, tx);
         },
     ));
     crate::commands::register_shell_commands(&mut b);
-    b.register_slot(&crate::app::VIEW_RUNS)
+    b.register_slot(&crate::layout_state::PEEK)
+        .register_slot(&crate::layout_state::PEEK_INPUT)
+        .register_slot(&crate::app::VIEW_RUNS)
         .register_slot(&crate::app::DISPLAY_HZ)
         .register_slot(&crate::app::OUTPUT_ERRORS)
         .register_slot(&crate::app::CODE_WRAP)
@@ -267,9 +269,14 @@ pub fn build() -> Kernel<App> {
         .register_slot(&crate::events::STREAM_GAPS)
         .register_slot(&crate::speech::SPEECH)
         .register_slot(&crate::crash_notice::CRASH_NOTICE)
+        .register_slot(&crate::export_logs::EXPORT_LOGS)
         .register_slot(&crate::key_sequence::SEQUENCE)
         .register_slot(&crate::servers::dialog::DIALOG)
-        .register_slot(&crate::shell::memory_reclaim::SWEEP);
+        .register_slot(&crate::shell::memory_reclaim::SWEEP)
+        .register_slot(&crate::servers::health::HEALTH_WAKE)
+        .register_slot(&crate::plugin_host::native::embeds::EMBEDS)
+        .register_slot(&crate::plugin_host::aux_windows::AUX_MANAGER)
+        .register_slot(&crate::plugin_host::aux_windows::AUX_HOST);
     let kernel = b.build();
     crate::shortcuts::validate(&kernel.commands);
     kernel
@@ -365,6 +372,11 @@ fn register_core_systems(b: &mut KernelBuilder<App>) {
     language_poll.after("updater.poll");
     #[cfg(target_arch = "wasm32")]
     let _ = language_poll;
+    // Precaution: `export_logs.poll` formats completion/failure toasts via `I18N`.
+    b.schedule(stage::INGEST_LOCAL, "export_logs.poll", |s, _, _| {
+        crate::export_logs::poll(s)
+    })
+    .after("language.poll");
 
     // Precaution: `notifications.poll` can change `route` or answer `pending`/`requests` read by `speech.poll`.
     let speech_poll = b.schedule(stage::INGEST_DISPATCH, "speech.poll", |s, _, tx| {
@@ -462,8 +474,8 @@ fn register_core_systems(b: &mut KernelBuilder<App>) {
     });
 
     // ── Phase 2: Derive ──────────────────────────────────────────────────────────────────────────
-    b.schedule(stage::DERIVE_TIMELINE, "working.sync", |s, _, _| {
-        crate::working::sync(s)
+    b.schedule(stage::DERIVE_TIMELINE, "working.sync", |s, _, tx| {
+        crate::working::sync(s, tx)
     });
     b.schedule(stage::DERIVE_TIMELINE, "timeline.dock_morph", |s, _, tx| {
         let asked = s.take_asked_dock_face();

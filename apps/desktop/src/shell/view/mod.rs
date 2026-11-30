@@ -244,6 +244,7 @@ fn shell(s: &App, cx: &mut Cx<App>) -> El {
         s.can_tear(),
         crate::tab_hints::shown(s),
         crate::plugin_host::surfaces_version(s),
+        crate::plugin_host::ui::tooltip::slot_version_any(s, &["titlebar:"]),
     );
     let band = (chrome().row_h > 0.0)
         .then(|| rune::region_with("titlebar", bar_inputs, || titlebar::titlebar(s, p, cx).unwrap_or_else(el)))
@@ -452,6 +453,14 @@ pub(crate) fn project_or_dir(project: Option<&model::Project>, dir: &str) -> Str
 /// `Tracked` state it reads, but the palette, the chrome, the language (its direction) and the
 /// plugins' sidebar items, which are its inputs.
 fn sidebar_region(s: &App, p: &Pal) -> El {
-    let inputs = ((p.theme, p.generation, p.dark), format!("{:?}", chrome()), opencode_i18n::locale().id(), crate::plugin_host::surfaces_version(s), crate::plugin_host::appearance::stamp(s));
+    let inputs = (
+        (p.theme, p.generation, p.dark),
+        format!("{:?}", chrome()),
+        opencode_i18n::locale().id(),
+        crate::plugin_host::surfaces_version(s),
+        crate::plugin_host::appearance::stamp(s),
+        crate::plugin_host::ui::tooltip::slot_version_any(s, &["slot:sidebar.header:", "slot:sidebar.section:", "titlebar:"]),
+        crate::keymap::overrides::version(),
+    );
     rune::region_with("sidebar", inputs, || sidebar(s, p))
 }

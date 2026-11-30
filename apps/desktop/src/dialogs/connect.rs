@@ -39,6 +39,38 @@ impl ConnectHost for App {
         }
     }
 
+    fn agent_directory(&self) -> Option<String> {
+        let active = crate::servers::runtime::active(self);
+        match &*self.route {
+            crate::Route::Session { id, server } if server == active => self
+                .session(id)
+                .map(|s| s.directory.as_str())
+                .filter(|d| !d.is_empty())
+                .or_else(|| {
+                    self.tabs
+                        .iter()
+                        .find(|t| !t.is_draft() && t.id == *id && t.server == *server)
+                        .map(|t| t.directory.as_str())
+                        .filter(|d| !d.is_empty())
+                })
+                .map(str::to_owned),
+            crate::Route::Draft(id) => match self.tabs.iter().find(|t| t.id == *id) {
+                Some(t) if t.server == *active && !t.directory.is_empty() => Some(t.directory.clone()),
+                Some(_) => None,
+                None if active.is_sidecar() => {
+                    let d = self.draft_dir();
+                    (!d.is_empty()).then(|| d.to_owned())
+                }
+                None => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn server_connected(&self) -> bool {
+        matches!(*self.source, crate::Source::Live { requests: Some(_), .. })
+    }
+
     fn picker_scope(&self) -> String {
         crate::pickers::PickerHost::picker_scope(self)
     }
@@ -121,6 +153,7 @@ impl ConnectHost for App {
 
     fn load_config(&mut self, list: &Value) {
         self.composer_ext.pickers.load_config(list);
+        crate::plugin_host::services::app_meta::update_from_config(list);
     }
 
     fn load_models(&mut self, list: &Value) {
@@ -199,6 +232,16 @@ impl App {
     /// server's default location; from the composer, in the composer's folder.
     pub fn open_connect(&mut self, provider: Option<&str>, from_settings: bool, tx: &mut Tx) {
         open(self, provider, from_settings, tx);
+    }
+
+    /// Opens `provider` at its accounts step when it has accounts (`DialogConnectProvider` `accounts: true`, `opencode#66848`).
+    pub fn open_connect_accounts(&mut self, provider: &str, from_settings: bool, tx: &mut Tx) {
+        open_accounts(self, provider, from_settings, tx);
+    }
+
+    /// Switches a provider's active credential from outside the Connect dialog (`opencode#66848`).
+    pub fn activate_provider_account(&mut self, provider_name: &str, account_id: &str, account_label: &str) {
+        activate_account(self, provider_name, account_id, account_label);
     }
 
     pub fn close_connect(&mut self, tx: &mut Tx) {
@@ -392,6 +435,50 @@ mod scenes {
         ("connect-failed", |s| {
             let error = "ECONNREFUSED: Unable to connect. Is the computer able to access the url?".to_owned();
             super::preview_step(s, "github-copilot", connect(State::Failed(sel(oauth("device", "Login with GitHub Copilot")), error, Retry::Start)));
+        }),
+        ("connect-console-start", |s| {
+            let catalog = Rc::new(Catalog {
+                integration: None,
+                methods: vec![
+                    oauth("device", "Sign in with OpenCode"),
+                    Method { id: Some("api".into()), kind: MethodKind::Key, label: Some("API key".into()), form: vec![] },
+                ],
+            });
+            super::preview_step(s, "opencode", connect(State::Choosing { attempt: 1, catalog }));
+        }),
+        ("connect-console-key", |s| {
+            let key = Method { id: Some("api".into()), kind: MethodKind::Key, label: Some("API key".into()), form: vec![] };
+            let catalog = Rc::new(Catalog {
+                integration: None,
+                methods: vec![oauth("device", "Sign in with OpenCode"), key.clone()],
+            });
+            let sel = Sel { attempt: 1, catalog, method: 1, answer: None };
+            super::preview_step(s, "opencode", connect(State::Entering(sel, Signin::Key(key), None)));
+        }),
+        ("connect-console-signin", |s| {
+            let method = oauth("device", "Sign in with OpenCode");
+            let catalog = Rc::new(Catalog {
+                integration: None,
+                methods: vec![
+                    method.clone(),
+                    Method { id: Some("api".into()), kind: MethodKind::Key, label: Some("API key".into()), form: vec![] },
+                ],
+            });
+            let sel = Sel { attempt: 1, catalog, method: 0, answer: None };
+            let auth = Authorization {
+                attempt: "con_console".into(),
+                url: "https://opencode.ai/console/device?user_code=ABCD-1234".into(),
+                instructions: "Confirm this code in your browser: ABCD-1234".into(),
+                code: false,
+                paste: false,
+                created: 0,
+                expires: 0,
+            };
+            super::preview_step(
+                s,
+                "opencode",
+                connect(State::Waiting(sel, Signin::Browser { method, auth, failed: false, paste: Paste::Unsupported })),
+            );
         }),
         ("connect-browser", |s| {
             let method = oauth("poe", "Login with Poe (browser)");

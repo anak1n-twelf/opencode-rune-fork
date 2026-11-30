@@ -92,7 +92,7 @@ pub fn read_group<S: TimelineHost>(s: &S, p: &Pal, cx: Ctx, calls: &[Call]) -> E
     r
 }
 
-fn read_args(input: &Value) -> Vec<String> {
+pub(super) fn read_args(input: &Value) -> Vec<String> {
     ["offset", "limit"].iter().filter_map(|k| input[*k].as_i64().map(|n| format!("{k}={n}"))).collect()
 }
 
@@ -147,7 +147,7 @@ fn webfetch_link<S: TimelineHost>(p: &Pal, url: &str) -> El {
             tx.instant();
             s.open_link(&to, tx);
         })
-        .child(text(url.to_owned()).font(UI).color(p.text).truncate_fade())
+        .child(text(super::plain::one_line(url)).font(UI).color(p.text).truncate_fade())
         .child(el().key("underline").pin(Some(0.0), None, Some(0.0), Some(1.0)).h(1.0).fill(p.text).group_opacity(0.4, 1.0))
 }
 
@@ -252,7 +252,7 @@ pub fn skill_name<'a>(c: &Call<'a>) -> Option<&'a str> {
 
 /// "Loaded {values} {kind}": Desktop's `tool-loaded-item`, a value that is still loading
 /// shimmering.
-fn loaded_item<S: TimelineHost>(s: &S, p: &Pal, label: &str, values: &[(String, bool)], kind: Option<&str>) -> El {
+pub(super) fn loaded_item<S: TimelineHost>(s: &S, p: &Pal, label: &str, values: &[(String, bool)], kind: Option<&str>) -> El {
     let value = if values.iter().any(|v| v.1) {
         let mut r = row().key("value").shrink().min_w(0.0).center_y();
         for (i, (v, loading)) in values.iter().enumerate() {

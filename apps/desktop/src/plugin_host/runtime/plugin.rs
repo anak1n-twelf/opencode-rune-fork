@@ -23,12 +23,14 @@ pub struct Half {
     pub owns_redraw: bool,
     /// The VM whose setup filled `made`, waiting for the host to adopt it.
     pub made: RefCell<Option<(u64, Contribs)>>,
+    /// The VM id whose contributions currently live in `contribs`.
+    pub adopted_vm: Cell<Option<u64>>,
     /// What the running VM contributed.
     pub contribs: RefCell<Contribs>,
     /// Host signals by VM and name (`Sessions.Changed`), made as a field is first read.
     pub signals: RefCell<HashMap<(u64, String), Value>>,
-    /// `Server:OnEvent(prefix)` signals, by VM.
-    pub events: RefCell<Vec<(u64, String, Value)>>,
+    /// `Server:OnEvent(prefix, options?)` signals, by VM: `(vm_id, prefix, server_filter, signal)`.
+    pub events: RefCell<Vec<(u64, String, Option<String>, Value)>>,
     /// Fires a script signal, by VM: `function(s, ...) s:Fire(...) end`.
     pub fire: RefCell<HashMap<u64, Function>>,
     /// The editors the running setup made, by creation order: the n-th is the window's n-th
@@ -40,6 +42,16 @@ pub struct Half {
     pub catalogs: Rc<RefCell<crate::plugin_host::Catalogs>>,
     /// Supervised processes (`Process:Spawn` and `Process:RunAsync`) owned by this half.
     pub procs: Rc<opencode_plugin_runtime::process::service::Procs>,
+    /// Live client WebSockets (`WebSocket:Connect`) owned by this half.
+    pub sockets: Rc<opencode_plugin_runtime::websocket::WebSockets>,
+    /// Workspace-confined filesystem watchers (`Workspace:WatchPath`) owned by this half.
+    pub watchers: Rc<opencode_plugin_runtime::watcher::Watchers>,
+    /// Pending binary payloads for async Luau `buffer` returns (`Http:FetchAsync`, `Workspace:ReadBytesAsync`).
+    pub bytes_stash: opencode_plugin_runtime::bytes::ByteStash,
+    /// Last seen process-wide `App.HostWindowClosed` sequence watermark.
+    pub host_window_closed_seq: Cell<u64>,
+    /// Last seen process-wide `Workspace.Removed` sequence watermark.
+    pub workspace_removed_seq: Cell<u64>,
     /// What the half holds of the host's process-wide services (display locks, prompt
     /// listeners), by VM, let go with the half.
     pub held: RefCell<Vec<(u64, crate::plugin_host::services::Held)>>,
@@ -51,6 +63,8 @@ pub struct Half {
     pub(crate) sessions_read: Cell<Option<crate::plugin_host::services::SessionInputs>>,
     /// Shell slots whose render failed in the running VM: they draw nothing until a reload.
     pub failed: RefCell<std::collections::HashSet<String>>,
+    /// Slot surfaces whose latest render returned `nil` (so memo hits skip host wrappers).
+    pub empty: RefCell<std::collections::HashSet<String>>,
 }
 
 impl Half {
@@ -62,6 +76,7 @@ impl Half {
             token: Rc::new(()),
             owns_redraw: super::redraw::explicit(tier, id),
             made: RefCell::default(),
+            adopted_vm: Cell::new(None),
             contribs: RefCell::default(),
             signals: RefCell::default(),
             events: RefCell::default(),
@@ -71,11 +86,17 @@ impl Half {
             reads: RefCell::default(),
             catalogs: Rc::default(),
             procs: Rc::default(),
+            sockets: Rc::default(),
+            watchers: Rc::default(),
+            bytes_stash: opencode_plugin_runtime::bytes::ByteStash::default(),
+            host_window_closed_seq: Cell::new(crate::plugin_host::services::app_meta::host_window_closed_seq()),
+            workspace_removed_seq: Cell::new(crate::plugin_host::services::app_meta::workspace_removed_seq()),
             held: RefCell::default(),
             epoch: Cell::new(0),
             seen: RefCell::default(),
             sessions_read: Cell::default(),
             failed: RefCell::default(),
+            empty: RefCell::default(),
         })
     }
 
@@ -91,13 +112,15 @@ impl Half {
         let made = self.made.borrow_mut().take();
         match (made, vm) {
             (Some((made_by, contribs)), Some(vm)) if made_by == vm => {
+                self.adopted_vm.set(Some(vm));
                 *self.contribs.borrow_mut() = contribs;
                 self.signals.borrow_mut().retain(|(v, _), _| *v == vm);
-                self.events.borrow_mut().retain(|(v, _, _)| *v == vm);
+                self.events.borrow_mut().retain(|(v, _, _, _)| *v == vm);
                 self.fire.borrow_mut().retain(|v, _| *v == vm);
                 self.resources.borrow_mut().values_mut().for_each(|r| r.value = None);
                 self.reads.borrow_mut().clear();
                 self.failed.borrow_mut().clear();
+                self.empty.borrow_mut().clear();
                 self.epoch.set(self.epoch.get() + 1);
                 true
             }

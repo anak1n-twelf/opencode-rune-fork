@@ -5,7 +5,10 @@
 
 #[cfg(feature = "engine")]
 use std::path::{Path, PathBuf};
+
 use rune::time::Instant;
+
+pub use crate::ended::Ended;
 
 #[cfg(feature = "engine")]
 use sha2::{Digest, Sha256};
@@ -14,7 +17,7 @@ use sha2::{Digest, Sha256};
 /// revision (`156.0.26.1`). Bump it when the app needs an engine built from newer engine code (a
 /// protocol change); a release of a newer CEF with the same revision is an update for every app
 /// that accepts it.
-pub const ENGINE_REVISION: u32 = 29;
+pub const ENGINE_REVISION: u32 = 33;
 #[cfg(not(any(windows, target_os = "linux")))]
 pub const ENGINE_BUNDLE_NAME: &str = "OpenCode Browser Engine.app";
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -63,6 +66,8 @@ pub(crate) fn dev_override(name: &str) -> Option<std::ffi::OsString> {
 pub enum Fault {
     /// This build has no engine download for its platform, or its source lists none.
     NotPublished,
+    /// The source's manifest serves an engine revision this build does not accept.
+    Incompatible { expected: u32, served: Version },
     /// The download's server couldn't be reached.
     Unreachable { host: String, why: Net },
     /// The server, a proxy or a filter refused the download (HTTP 401, 403, 407, 451).
@@ -102,8 +107,9 @@ pub enum Fault {
     Damaged(u32),
     /// The engine ended before it was ready, with this exit code.
     Exited(Option<u32>),
-    /// The engine stopped after it ran (it crashed or was ended).
-    Stopped,
+    /// The engine stopped after it ran (it crashed or was ended): how it ended, once the OS has
+    /// said, and the last lines it wrote to stderr.
+    Stopped { ended: Option<Ended>, stderr: Option<String> },
     /// The engine ended because the computer had no memory left to give it.
     OutOfMemory,
     /// The engine runs but doesn't answer (Retry ends it and starts a new one).
@@ -155,6 +161,7 @@ impl std::fmt::Display for Fault {
         let mb = |b: &u64| b.div_ceil(1_000_000);
         match self {
             Self::NotPublished => write!(f, "this build has no browser engine download for its platform"),
+            Self::Incompatible { expected, served } => write!(f, "no compatible browser engine is published (expected revision {expected}, manifest served {served})"),
             Self::Unreachable { host, why } => write!(f, "couldn't reach {host} ({why:?})"),
             Self::Blocked { host, status } | Self::Server { host, status } => write!(f, "{host} answered HTTP {status}"),
             Self::Unexpected { host } => write!(f, "{host} answered with a page that isn't the engine's index"),
@@ -174,7 +181,10 @@ impl std::fmt::Display for Fault {
             Self::Damaged(code) => write!(f, "the installed engine is damaged (exit code {code:#010x})"),
             Self::Exited(Some(code)) => write!(f, "the engine ended while starting (exit code {code:#010x})"),
             Self::Exited(None) => write!(f, "the engine ended while starting"),
-            Self::Stopped => write!(f, "the engine stopped unexpectedly"),
+            Self::Stopped { ended, stderr } => {
+                let ended = ended.map(|e| format!(" ({e})")).unwrap_or_default();
+                write!(f, "the engine stopped unexpectedly{ended}{}", stderr.as_ref().map(|s| format!(": {s}")).unwrap_or_default())
+            }
             Self::OutOfMemory => write!(f, "the engine ran out of memory"),
             Self::Hung => write!(f, "the engine isn't responding"),
         }
@@ -237,6 +247,11 @@ impl EngineStatus {
     /// The source publishes no engine this build accepts for this platform.
     pub fn is_not_published(&self) -> bool {
         matches!(self, Self::Failed(f) if f.fault == Fault::NotPublished)
+    }
+
+    /// The source publishes no engine or only an incompatible revision for this build.
+    pub fn is_source_unavailable(&self) -> bool {
+        matches!(self, Self::Failed(f) if matches!(f.fault, Fault::NotPublished | Fault::Incompatible { .. }))
     }
 }
 
@@ -411,11 +426,12 @@ pub fn installed() -> Option<Installed> {
         .map(|version| Installed { version: Some(version), bin: bin_in(&root.join(version.to_string())) })
 }
 
-/// True when `version_dir` is a non-link directory holding every platform entry binary required
-/// for a complete install (`#617` half-installed recovery + Windows `bootstrap.exe` + client DLL).
+/// True when `version_dir` is a non-link directory holding every platform entry binary and
+/// paired CEF runtime file required for a complete install.
 #[cfg(feature = "engine")]
 pub(crate) fn is_complete(version_dir: &Path) -> bool {
-    if is_reparse_or_symlink(version_dir) || is_reparse_or_symlink(&version_dir.join(ENGINE_BUNDLE_NAME)) {
+    let bundle = version_dir.join(ENGINE_BUNDLE_NAME);
+    if is_reparse_or_symlink(version_dir) || is_reparse_or_symlink(&bundle) {
         return false;
     }
     let bin = bin_in(version_dir);
@@ -424,16 +440,32 @@ pub(crate) fn is_complete(version_dir: &Path) -> bool {
     }
     #[cfg(windows)]
     {
-        let dll = bin.with_file_name("opencode-browser-engine.dll");
-        if is_reparse_or_symlink(&dll) || !dll.is_file() {
-            return false;
+        for name in ["opencode-browser-engine.dll", "chrome_elf.dll", "libcef.dll"] {
+            let file = bin.with_file_name(name);
+            if is_reparse_or_symlink(&file) || !file.is_file() {
+                return false;
+            }
         }
     }
     #[cfg(target_os = "linux")]
     {
-        let helper = bin.with_file_name("opencode-browser-engine-helper");
-        if is_reparse_or_symlink(&helper) || !helper.is_file() {
-            return false;
+        for name in ["opencode-browser-engine-helper", "libcef.so"] {
+            let file = bin.with_file_name(name);
+            if is_reparse_or_symlink(&file) || !file.is_file() {
+                return false;
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for rel in [
+            "Contents/Frameworks/Chromium Embedded Framework.framework/Chromium Embedded Framework",
+            "Contents/Frameworks/Chromium Embedded Framework.framework/Libraries/libcef_sandbox.dylib",
+        ] {
+            let file = bundle.join(rel);
+            if is_reparse_or_symlink(&file) || !file.is_file() {
+                return false;
+            }
         }
     }
     true
@@ -492,6 +524,29 @@ pub(crate) fn remove_old(root: &Path, keep: Version) {
         }
     }
     sweep_unpacking(root);
+    let mut keep_cefs: Vec<[u32; 3]> = installed_versions(root).into_iter().map(|v| v.cef).collect();
+    if !keep_cefs.contains(&keep.cef) {
+        keep_cefs.push(keep.cef);
+    }
+    // Also protect CEF versions referenced by any in-flight staging directory or partial download.
+    if let Ok(entries) = std::fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            let in_flight = name.strip_prefix('.').and_then(|n| {
+                n.split_once(".staging-")
+                    .map(|(v, _)| v)
+                    .or_else(|| n.strip_suffix(".part")?.rsplit_once('-').map(|(v, _)| v))
+                    .and_then(Version::parse)
+            });
+            if let Some(v) = in_flight
+                && !keep_cefs.contains(&v.cef)
+            {
+                keep_cefs.push(v.cef);
+            }
+        }
+    }
+    crate::cef_runtime::remove_unused(root, keep.cef, &keep_cefs);
 }
 
 /// Removes the unpacking and removal folders a process left behind when it quit (or was killed)

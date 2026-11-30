@@ -5,7 +5,7 @@
 use rune::{Anim, Color, El, Key, KeyEvent, Shadow, Spring, TextEdit, TextStyle, Tx, col, el, icon, row, text};
 use rune_theme_opencode::icons as ic;
 
-use super::classic::{self, DESC, LABEL, MIN_H, PANE_GAP, QUESTION, advance, back, enter_field, feedback, progress, shortcut};
+use super::classic::{self, DESC, LABEL, MIN_H, PANE_GAP, QUESTION, advance, back, enter_field, progress, shortcut};
 use super::*;
 use crate::dock::{face_transition, flat};
 use crate::focus::FocusExt;
@@ -57,7 +57,6 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
     let n = list.len();
     let picks = s.dock().picks.get(&k).cloned().unwrap_or_default();
     let total = f.fields.len();
-    let d = s.dock();
     let active = active_option(s, &f, tab, n, editing_here);
     let fade = || face_transition(s.knobs());
     let max = s.dock_pane_h().map(|h| (h - PANE_GAP).max(MIN_H));
@@ -131,13 +130,13 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
             let prev_picked = i > 0 && picks.contains(&list[i - 1].0);
             let next_picked = i + 1 < n && picks.contains(&list[i + 1].0);
             let is_active = active == Some(i);
-            let row_el = option_row(p, picked, is_active, prev_picked, next_picked, d.keyboard, desc.is_empty())
+            let row_el = option_row(p, picked, is_active, prev_picked, next_picked, desc.is_empty())
                 .key(format!("q-opt-{i}"))
                 .role("option")
                 .label(label.clone())
                 .checked(picked)
                 .no_focus_ring()
-                .child(option_mark(p, multi, picked, d.keyboard))
+                .child(option_mark(p, multi, picked))
                 .child(
                     col()
                         .key("main")
@@ -147,7 +146,7 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
                         .child(text(label.clone()).key("label").dir(rune::Direction::Auto).font(LABEL).color(p.text).wrap_anywhere())
                         .children((!desc.is_empty()).then(|| text(desc.clone()).key("description").dir(rune::Direction::Auto).font(DESC).color(p.muted).wrap_anywhere())),
                 )
-                .children((i < 9).then(|| shortcut(p, i + 1, picked, d.keyboard)));
+                .children((i < 9).then(|| shortcut(p, i + 1, picked, true)));
             let row_el = if live {
                 row_el
                     .on_hover_change(move |s: &mut S, inside: bool, _tx: &mut Tx| {
@@ -222,22 +221,25 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
         .selection_style(p.field_selection);
     if live {
         input = input
-            .on_edit(move |s: &mut S| {
-                let k = format!("{form_id}/{field_key}");
-                let d = s.dock_mut();
-                if !d.custom_on(&k) && d.typed.get(&k).is_some_and(|t| !t.text.is_empty()) {
-                    let focused = d.typed.get(&k).is_some_and(|t| t.focused);
-                    let e = d.typed_mut(&form_id, &field_key);
-                    *e = TextEdit::new("");
-                    e.focused = focused;
-                }
-                d.typed_mut(&form_id, &field_key)
-            })
+            // Pure accessor: Rune calls `on_edit` again after applying a key, paste or IME edit
+            // and before `on_input_change` marks `custom`, so clearing `!custom_on` text here
+            // would wipe the edit before `on_input_change` can run.
+            .on_edit(move |s: &mut S| s.dock_mut().typed_mut(&form_id, &field_key))
             .on_focus_change(|s: &mut S, focused: bool, _tx: &mut Tx| {
                 if focused {
                     s.composer_edit_mut().focused = false;
                     if let Some(f) = asking(s) {
-                        dock(s, &f).active_option = None;
+                        let (tab, _) = place(s, &f);
+                        let k = f.key(tab);
+                        let d = dock(s, &f);
+                        d.active_option = None;
+                        // Match official `session-question-dock-classic.tsx:677`: a hidden Classic
+                        // draft (`!custom_on`) starts blank when focused in composer mode.
+                        if !d.custom_on(&k) && d.typed.get(&k).is_some_and(|t| !t.text.is_empty()) {
+                            let e = d.typed_mut(&f.id, &f.fields[tab].key);
+                            *e = TextEdit::new("");
+                            e.focused = true;
+                        }
                     }
                 }
             })
@@ -309,9 +311,7 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
 
 /// Option row styling in composer mode (`question-answer-composer.css:50-137`): borderless,
 /// flat highlight on `layer-01` / `layer-02`, and adjacent picked rows round outer corners only.
-#[allow(clippy::too_many_arguments)]
-fn option_row(p: &Pal, picked: bool, active: bool, prev_picked: bool, next_picked: bool, keyboard: bool, single_line: bool) -> El {
-    let ease = feedback(keyboard);
+fn option_row(p: &Pal, picked: bool, active: bool, prev_picked: bool, next_picked: bool, single_line: bool) -> El {
     let top_r = if picked && prev_picked { 0.0 } else { 6.0 };
     let bot_r = if picked && next_picked { 0.0 } else { 6.0 };
     let bg = match (picked, active) {
@@ -328,21 +328,23 @@ fn option_row(p: &Pal, picked: bool, active: bool, prev_picked: bool, next_picke
         .gap(10.0)
         .corners([top_r, top_r, bot_r, bot_r])
         .fill(bg)
-        .motion(Spring::NONE)
-        .hover_motion(ease, ease);
+        .motion(Spring::NONE);
     if single_line { r.center_y() } else { r.items_start() }
 }
 
 /// Unpicked option mark uses `bg-layer-01` in composer mode (`question-answer-composer.css:87-89`).
-fn option_mark(p: &Pal, multi: bool, picked: bool, keyboard: bool) -> El {
+/// Both states disable spring/fade transitions so the accent fill and inner dot always switch on
+/// the same frame without trailing behind selection changes.
+fn option_mark(p: &Pal, multi: bool, picked: bool) -> El {
     if picked {
-        return classic::mark(p, multi, true, keyboard);
+        return classic::mark(p, multi, true, true);
     }
     let b = el()
         .key("box")
         .size(16.0, 16.0)
         .center()
         .radius(if multi { 4.0 } else { 8.0 })
+        .motion(Spring::NONE)
         .fill(p.layer1)
         .box_shadow(Shadow { spread: 0.5, color: p.q.border_strong, inset: true, ..Shadow::default() });
     el().key("mark").size(16.0, 20.0).center().child(b)

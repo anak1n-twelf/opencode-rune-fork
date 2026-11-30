@@ -16,6 +16,7 @@ use rune_theme_opencode::tree_icons;
 
 use super::super::cx::{self, Dep};
 use super::super::services::{method, with_app};
+use super::super::vm::Vmx;
 use super::{handle_field, p, string_map};
 use crate::App;
 use crate::palette::Pal;
@@ -34,6 +35,9 @@ pub fn methods(lua: &Lua) -> mlua::Result<Table> {
         m.raw_set(
             name,
             lua.create_function(move |_, (this, path): (Table, String)| {
+                if is_custom_diff(&this) {
+                    return Ok(());
+                }
                 let sid: String = this.raw_get("sessionId")?;
                 let workspace = is_workspace(&this);
                 with_app("FileTreeModel", |app| {
@@ -55,6 +59,9 @@ pub fn methods(lua: &Lua) -> mlua::Result<Table> {
     m.raw_set(
         "Reveal",
         lua.create_function(|_, (this, path): (Table, String)| {
+            if is_custom_diff(&this) {
+                return Ok(());
+            }
             let sid: String = this.raw_get("sessionId")?;
             let workspace = is_workspace(&this);
             with_app("FileTreeModel:Reveal", |app| {
@@ -79,7 +86,13 @@ pub fn methods(lua: &Lua) -> mlua::Result<Table> {
     )?;
     m.raw_set(
         "Version",
-        lua.create_function(|_, this: Table| {
+        lua.create_function(|lua, this: Table| {
+            if let Some(cid) = custom_diff_id(&this) {
+                let owner = caller_plugin(lua)?;
+                return with_app("FileTreeModel:Version", |app| {
+                    Ok((super::custom_diff::version_owned(app, &owner, cid) >> 11) as f64)
+                });
+            }
             let sid: String = this.raw_get("sessionId")?;
             let workspace = is_workspace(&this);
             with_app("FileTreeModel:Version", |app| {
@@ -95,6 +108,17 @@ pub fn methods(lua: &Lua) -> mlua::Result<Table> {
     m.raw_set(
         "Find",
         lua.create_function(|lua, (this, query): (Table, String)| {
+            if let Some(cid) = custom_diff_id(&this) {
+                let owner = caller_plugin(lua)?;
+                let found = with_app("FileTreeModel:Find", |app| {
+                    let Some(all) = super::custom_diff::file_paths_owned(app, &owner, cid) else {
+                        return Ok(Vec::new());
+                    };
+                    cx::read(Dep::CustomDiff(cid));
+                    Ok(filter_review_files(&all, &query))
+                })?;
+                return lua.create_sequence_from(found);
+            }
             let sid: String = this.raw_get("sessionId")?;
             let workspace = is_workspace(&this);
             let found = with_app("FileTreeModel:Find", |app| {
@@ -122,6 +146,31 @@ fn is_workspace(this: &Table) -> bool {
     this.raw_get::<Option<String>>("kind").ok().flatten().as_deref() == Some("workspace")
 }
 
+fn caller_plugin(lua: &Lua) -> mlua::Result<Rc<str>> {
+    lua.app_data_ref::<Rc<Vmx>>()
+        .map(|vmx| vmx.half.id.clone())
+        .ok_or_else(|| mlua::Error::runtime("the plugin host isn't set up"))
+}
+
+fn is_custom_diff(this: &Table) -> bool {
+    this.raw_get::<Option<String>>("kind").ok().flatten().as_deref() == Some("custom-diff")
+}
+
+fn custom_diff_id(this: &Table) -> Option<u64> {
+    if !is_custom_diff(this) {
+        return None;
+    }
+    match this.raw_get::<Value>("customDiffId").ok()? {
+        #[allow(clippy::useless_conversion)]
+        Value::Integer(n) => {
+            let v = i64::from(n);
+            (v >= 1).then_some(v as u64)
+        }
+        Value::Number(f) if f.is_finite() && f >= 1.0 && f.fract() == 0.0 => Some(f as u64),
+        _ => None,
+    }
+}
+
 /// `ui.fileTree`.
 pub fn view(a: &mut NodeArgs) -> Result<El, String> {
     cx::with_app(|app| {
@@ -131,6 +180,44 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
         let selected = a.string("selectedPath").map(str::to_owned);
         let highlighted = a.string("highlightedPath").map(str::to_owned);
         let filter = a.string("filter").unwrap_or_default().trim().to_owned();
+        if handle_field(a, "tree", "kind").as_deref() == Some("custom-diff") {
+            let owner = cx::rendering().unwrap_or_default();
+            let cid = a
+                .data("tree")
+                .and_then(|d| d.get("customDiffId").as_i64().or_else(|| d.get("customDiffId").as_f64().map(|f| f as i64)))
+                .and_then(|n| (n >= 1).then_some(n as u64))
+                .unwrap_or(0);
+            cx::read(Dep::CustomDiff(cid));
+            let paths = super::custom_diff::file_paths(app, &owner, cid);
+            let shown = if filter.is_empty() { paths } else { filter_review_files(&paths, &filter) };
+            let pick = a.press_later("onSelect");
+            let mut list = col().key(format!("custom-tree-{cid}")).w_full();
+            for path in shown {
+                let is_sel = selected.as_deref() == Some(path.as_str());
+                let name = opencode_kit::path::basename(&path).to_owned();
+                let mut r = row()
+                    .key(format!("ct:{path}"))
+                    .w_full()
+                    .h(LIST_ROW_H)
+                    .px(8.0)
+                    .gap(6.0)
+                    .center_y()
+                    .radius(4.0)
+                    .fill(if is_sel { pal.row_active } else { Color::TRANSPARENT })
+                    .hover(pal.hover)
+                    .child(icon(rune_theme_opencode::file_icons::file(&path), 14.0).color(pal.icon_muted))
+                    .child(text(name).font(UI_SMALL).color(pal.text).truncate().grow(1.0).shrink().min_w(0.0));
+                if let Some(cb) = &pick {
+                    let cb = cb.clone();
+                    let p_sel = path.clone();
+                    r = r.on_press_tx(move |s: &mut App, tx: &mut Tx| {
+                        cb.run(s, tx, vec![("path", Data::String(p_sel.clone()))]);
+                    });
+                }
+                list = list.child(r);
+            }
+            return Ok(list);
+        }
         if handle_field(a, "tree", "kind").as_deref() == Some("workspace") {
             return Ok(workspace(app, &pal, a, &sid, kinds, selected, &filter));
         }
@@ -164,6 +251,9 @@ fn workspace(app: &App, p: &Pal, a: &NodeArgs, sid: &str, kinds: Rc<HashMap<Stri
         if app.can_open_in() {
             let _ = app.kernel.slots.get(&crate::open_in::OPEN_IN).options();
         }
+        // The visible ids in order, not their count alone: a rename in place, or a file added
+        // as another goes, gives the tree's virtual rows a new version too.
+        let ids_ver = crate::files::view::visible_ids_version(&ws.tree, None);
         let tree_hash = {
             use std::hash::{DefaultHasher, Hash, Hasher};
             let mut expanded_xor = 0u64;
@@ -179,6 +269,7 @@ fn workspace(app: &App, p: &Pal, a: &NodeArgs, sid: &str, kinds: Rc<HashMap<Stri
                 kinds_xor ^= h.finish();
             }
             (
+                ids_ver,
                 ws.tree.visible_len(),
                 ws.known_files.len(),
                 ws.known_dirs.len(),
@@ -224,7 +315,9 @@ fn change_tree(app: &App, p: &Pal, sid: &str, kinds: Rc<HashMap<String, String>>
     if app.can_open_in() {
         let _ = app.kernel.slots.get(&crate::open_in::OPEN_IN).options();
     }
-    let count = app.kernel.slots.get(&crate::review::REVIEW).sessions.get(sid).map_or(0, |r| r.tree.visible_len());
+    let review = app.kernel.slots.get(&crate::review::REVIEW).sessions.get(sid);
+    let count = review.map_or(0, |r| r.tree.visible_len());
+    let version = review.map_or(0, |r| crate::files::view::visible_ids_version(&r.tree, None));
     let (sid_keys, sid_rows) = (sid.to_owned(), sid.to_owned());
     let pal = *p;
     let selected = Rc::new(selected);
@@ -271,7 +364,8 @@ fn change_tree(app: &App, p: &Pal, sid: &str, kinds: Rc<HashMap<String, String>>
                 };
                 crate::open_in::context(row, tr.id.to_owned())
             },
-        );
+        )
+        .virtual_rows_version(version);
     // Desktop's Pierre tree scrolls itself, with its own bar (`session-review-v2.css:213-220`;
     // `--trees-fg` muted on `bg-base`, `gui-plugins/src/file/pierre-tree.tsx:36-38`).
     crate::files::view::tree_scroll::<App>(p, "review-tree", sid, list)
@@ -326,7 +420,9 @@ fn filtered(app: &App, p: &Pal, sid: &str, query: &str, _kinds: Rc<HashMap<Strin
                 .and_then(|sr| sr.highlighted_filter_path.clone())
         })
         .filter(|h| found.iter().any(|p| p == h));
-    let keys = found.clone();
+    // The keys are the paths found, so they're the version too.
+    let found = Rc::new(found);
+    let (keys, version) = (found.clone(), found.clone());
     let sid_rows = sid.to_owned();
     let pal = *p;
     let list = col().key("review-filter-rows").w_full().px(4.0).pb(8.0).growth(GrowthSpec::default()).role("listbox").virtual_rows(
@@ -363,7 +459,7 @@ fn filtered(app: &App, p: &Pal, sid: &str, query: &str, _kinds: Rc<HashMap<Strin
             }
             crate::open_in::context(picked(r, &pick, path), path.clone())
         },
-    );
+    ).virtual_rows_version(version);
     // The filter's rows in the same Pierre tree as the folders, with its bar.
     crate::files::view::tree_scroll::<App>(p, "review-filter-scroll", sid, list)
 }

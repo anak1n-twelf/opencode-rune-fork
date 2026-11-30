@@ -32,7 +32,10 @@ impl session_view::TimelineHost for App {
         *self.appearance_state.reduced_motion
     }
     fn smooth_timeline(&self) -> bool {
-        self.settings.smooth_timeline && !*self.appearance_state.reduced_motion
+        self.settings.smooth_timeline() && !*self.appearance_state.reduced_motion
+    }
+    fn timeline_highlighted_row(&self, session: &str) -> Option<&str> {
+        plugin_host::services::timeline::highlighted_row(self, session)
     }
     fn timeline_detail(&self) -> session_view::detail::Detail {
         self.settings.timeline_detail
@@ -133,6 +136,15 @@ impl session_view::TimelineHost for App {
     fn is_session_stopped(&self, session: &str) -> bool {
         self.stops.has(session)
     }
+    fn run_state(&self, session: &str) -> session_view::run_state::SessionRunState {
+        use session_view::run_state::{SessionRunState, derive};
+        // Liveness and stops each have one owner here (`App::subtree_busy`, `Stops`);
+        // this is where the tail reads them together.
+        match derive(self, session) {
+            SessionRunState::Interrupted if self.stops.pending(session) => SessionRunState::Stopping,
+            run => run,
+        }
+    }
     fn session_waiting(&self, session: &str) -> Option<session_view::working::Waiting> {
         let family = self.pending_for(session);
         if family.iter().any(|p| matches!(p, opencode_kit::model::Pending::Permission { .. })) {
@@ -204,7 +216,11 @@ impl session_view::TimelineHost for App {
         self.settings.fold_user
     }
     fn open_link(&mut self, url: &str, tx: &mut Tx) {
-        self.open_reply_link(url, tx);
+        let click = match self.settings.file_links {
+            settings::FileLinks::SidePanel => crate::files::ReplyFileClick::SidePanel,
+            settings::FileLinks::FileManager => crate::files::ReplyFileClick::FileManager,
+        };
+        crate::files::click_reply_link(self, url, click, tx);
     }
     fn open_file(&mut self, path: std::path::PathBuf) {
         crate::open_in::reveal_abs(self, path.to_string_lossy().into_owned());
@@ -321,7 +337,9 @@ impl session_view::TimelineHost for App {
         self.pages.more_above(session) || self.launch.cold_transcript.as_ref().is_some_and(|cold| cold.id == session && cold.older)
     }
     fn watch_scroll_top(&self, session: &str) -> Option<Box<dyn Fn(rune::ScrollPos)>> {
-        let (pages, nav) = (self.pages.watch_top(session), self.kernel.slots.get(&crate::message_nav::MESSAGE_NAV).watch());
+        // `watch()` only clones an internal `Rc<Cell<f32>>`; read untracked so layout updates to
+        // `MESSAGE_NAV.view` / `page` during window resizes don't invalidate `timeline-fade`.
+        let (pages, nav) = (self.pages.watch_top(session), self.kernel.slots.untracked(&crate::message_nav::MESSAGE_NAV).watch());
         Some(Box::new(move |at| {
             pages(at);
             nav(at);
@@ -376,7 +394,13 @@ impl session_view::TimelineHost for App {
     fn pending_steer_label(&self, item: &opencode_kit::model::InboxItem) -> String {
         queue::pending_label(item)
     }
-    fn turn_tail_extra(&self, p: &palette::Pal, session: &str, busy: bool) -> Option<rune::El> {
-        background::hint(self, p, session, busy)
+    fn turn_tail_extra(&self, p: &palette::Pal, session: &str, lane: bool) -> Option<rune::El> {
+        background::hint(self, p, session, lane)
+    }
+    fn message_footer(&self, p: &palette::Pal, info: &session_view::timeline::MessageFooterInfo<'_>) -> Vec<rune::El> {
+        plugin_host::message_footer_slots(self, p, info)
+    }
+    fn message_footer_version(&self) -> u64 {
+        plugin_host::message_footer_version(self)
     }
 }
