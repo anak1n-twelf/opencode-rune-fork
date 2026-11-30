@@ -46,6 +46,8 @@ string_enum! {
         Radio = "radio",
         /// The app's own text field.
         Field = "field",
+        /// A pannable, zoomable viewport over a world of `contentW` by `contentH` points. Drag pans it; the wheel, a pinch and Ctrl + wheel zoom it about the pointer. Fork-only.
+        Canvas = "canvas",
         /// A listbox container (`role="listbox"`) of selectable `ui.option` rows.
         Listbox = "listbox",
         /// One selectable option row (`role="option"`) inside a `ui.listbox`.
@@ -118,7 +120,7 @@ string_enum! {
 impl NodeKind {
     pub fn category(self) -> NodeCategory {
         match self {
-            Self::Box | Self::Row | Self::Col | Self::Frame | Self::Spacer | Self::Divider | Self::Listbox | Self::Option => NodeCategory::Layout,
+            Self::Box | Self::Row | Self::Col | Self::Frame | Self::Spacer | Self::Divider | Self::Canvas | Self::Listbox | Self::Option => NodeCategory::Layout,
             Self::Text | Self::Icon | Self::Image | Self::Video | Self::Metric | Self::Shimmer | Self::Keybind | Self::ProgressCircle => NodeCategory::Content,
             Self::Button | Self::IconButton | Self::Switch | Self::Slider | Self::Checkbox | Self::Radio | Self::Field | Self::Select | Self::Segmented | Self::Loader | Self::ServerIndicator | Self::Pill | Self::Badge | Self::SettingsRow | Self::SettingsList | Self::FlyoutRow | Self::DialogHeader => NodeCategory::Control,
             Self::Markdown | Self::VirtualList | Self::TerminalSurface | Self::TerminalTabLabel | Self::BrowserSurface | Self::CodeView | Self::DiffView | Self::FileTree | Self::PanelSidebar | Self::OpenInButton | Self::OfficePages | Self::OfficeSheet | Self::GenUi => NodeCategory::Native,
@@ -150,6 +152,7 @@ impl NodeKind {
             Self::Checkbox => &UI_CHECKBOX_PROPS,
             Self::Radio => &UI_RADIO_PROPS,
             Self::Field => &UI_FIELD_PROPS,
+            Self::Canvas => &UI_CANVAS_PROPS,
             Self::Listbox => &UI_LISTBOX_PROPS,
             Self::Option => &UI_OPTION_PROPS,
             Self::Select => &UI_SELECT_PROPS,
@@ -239,6 +242,18 @@ pub static UI_BUTTON_PROPS: PropsSpec = PropsSpec::new("UiButtonProps", Some(&UI
     PropSpec::new("menuTrigger", PropType::Bool, false),
     PropSpec::new("autofocus", PropType::Bool, false),
     PropSpec::new("focusReturn", PropType::String, false),
+]);
+
+/// `UiCanvasProps`.
+pub static UI_CANVAS_PROPS: PropsSpec = PropsSpec::new("UiCanvasProps", Some(&UI_LAYOUT_PROPS), &[
+    PropSpec::new("contentW", PropType::Number, true),
+    PropSpec::new("contentH", PropType::Number, true),
+    PropSpec::new("fitZoom", PropType::Number, false),
+    PropSpec::new("autofit", PropType::Bool, false),
+    PropSpec::new("resetKey", PropType::String, false),
+    PropSpec::new("minZoom", PropType::Number, false),
+    PropSpec::new("maxZoom", PropType::Number, false),
+    PropSpec::new("controls", PropType::Bool, false),
 ]);
 
 /// `UiCheckboxProps`.

@@ -1,4 +1,4 @@
--- OpenCode plugin contract 1.15: global types for luau-lsp.
+-- OpenCode plugin contract 1.16: global types for luau-lsp.
 -- Generated from crates/opencode-plugin-spec/contract.json by `cargo run -p opencode-plugin-spec -- --write`. Do not edit.
 -- Load it with `luau-lsp analyze --definitions=@opencode=plugins/opencode.d.luau`.
 
@@ -84,7 +84,7 @@ export type AppearanceSection = "sidebar" | "chat" | "composer" | "right" | "pan
 --- A toast's tone.
 export type ToastVariant = "default" | "success" | "error" | "loading"
 
---- The section of Settings › Shortcuts that lists a command.
+--- The section of Settings â€º Shortcuts that lists a command.
 export type CommandSection = "general" | "session" | "navigation" | "model" | "terminal" | "prompt"
 
 --- Where a panel's narrow-screen view is offered.
@@ -1654,7 +1654,7 @@ export type AppearanceState = {
     right: number,
     --- How much background shows through menus, dialogs and settings.
     panels: number,
-    --- Backdrop blur in points, 0 to 40.
+    --- Backdrop blur in points, 0 to 100.
     blur: number,
     --- Whether glass edges and elevation are enabled.
     glass: boolean,
@@ -1926,9 +1926,9 @@ export type UiFieldProps = {
 export type UiSegmentedItem = {
     --- What `onChange` receives.
     id: string,
-    --- Its icon.
-    icon: IconName,
-    --- Its accessible name and tooltip.
+    --- Its icon. Without one (since 1.16) the item shows its label as text and takes an even share of the track, so `w = "full"` on the control spreads text items edge to edge.
+    icon: IconName?,
+    --- Its accessible name and tooltip; the visible text of an item without an icon.
     label: string,
     --- Its element's key. Defaults to `id`.
     key: string?,
@@ -2662,6 +2662,90 @@ export type UiKeybindProps = {
     command: string?,
     --- A literal binding, such as `"mod+shift+t"`, when there is no command.
     keys: string?,
+}
+
+--- `ui.canvas` props: a pannable, zoomable viewport over a world of fixed size. Drag and wheel move and zoom its camera, which the host keeps per plugin and node key, so a camera move doesn't re-run the plugin's render. Fork-only.
+export type UiCanvasProps = {
+    --- Identity among siblings across renders, and the anchor key for popovers and menus.
+    key: string?,
+    --- Width.
+    w: UiSize?,
+    --- Height.
+    h: UiSize?,
+    --- Minimum width.
+    minW: number?,
+    --- Minimum height.
+    minH: number?,
+    --- Maximum width.
+    maxW: number?,
+    --- Maximum height.
+    maxH: number?,
+    --- Share of a stack's free space.
+    grow: number?,
+    --- May shrink below its content size.
+    shrink: boolean?,
+    --- Padding on every side.
+    pad: number?,
+    --- Left and right padding.
+    px: number?,
+    --- Top and bottom padding.
+    py: number?,
+    --- Top padding.
+    pt: number?,
+    --- Right padding.
+    pr: number?,
+    --- Bottom padding.
+    pb: number?,
+    --- Left padding.
+    pl: number?,
+    --- Margin on every side.
+    m: number?,
+    --- Left and right margin.
+    mx: number?,
+    --- Top and bottom margin.
+    my: number?,
+    --- Top margin.
+    mt: number?,
+    --- Right margin.
+    mr: number?,
+    --- Bottom margin.
+    mb: number?,
+    --- Left margin.
+    ml: number?,
+    --- Takes the node out of flow, at these offsets from its parent's edges.
+    pin: UiPin?,
+    --- 0 to 1.
+    opacity: number?,
+    --- The accessibility role.
+    role: Role?,
+    --- The accessible name.
+    label: string?,
+    --- A tooltip.
+    help: string?,
+    --- Where the tooltip shows. Defaults to below.
+    helpSide: Side?,
+    --- Keeps the tooltip showing while true, whatever the pointer does, as Desktop's `Tooltip forceOpen`: a Copy button's "Copied" for a moment after the press.
+    helpOpen: boolean?,
+    --- Which way the subtree reads, as HTML's `dir` does: `ltr` or `rtl` keeps a figure or a path in that order inside a window running the other way, `auto` takes a text's first strong direction (a name). On `ui.field` it is the value's direction, as on an `input`: `auto` starts an Arabic name at the right, `ltr` keeps an address or a host left to right. Defaults to the window's.
+    dir: ("ltr" | "rtl" | "auto")?,
+    --- The pointer's shape over the node and over what is inside it that sets none, by its CSS `cursor` name. Desktop shows the arrow on controls; set this only where its style sheet names another cursor, as the browser's address field does (`text`).
+    cursor: ("default" | "pointer" | "text" | "grab" | "grabbing" | "not-allowed" | "move" | "col-resize" | "row-resize" | "ew-resize" | "ns-resize" | "nwse-resize" | "nesw-resize" | "crosshair" | "cell" | "zoom-in" | "zoom-out")?,
+    --- The world's width in points at zoom 1.
+    contentW: number,
+    --- The world's height in points at zoom 1.
+    contentH: number,
+    --- The zoom that fits the whole world in the viewport. Used by `autofit` and the fit control. Defaults to 1.
+    fitZoom: number?,
+    --- Keeps the camera at `fitZoom` until the reader pans or zooms.
+    autofit: boolean?,
+    --- When it changes, the camera snaps back to fit and autofit resumes.
+    resetKey: string?,
+    --- The smallest zoom. Defaults to 0.4.
+    minZoom: number?,
+    --- The largest zoom. Defaults to 2.
+    maxZoom: number?,
+    --- Shows a zoom cluster at the bottom right: out, the zoom percentage, in, fit.
+    controls: boolean?,
 }
 
 --- `ui.settingsRow` props: one settings row, as the app's own.
@@ -5228,7 +5312,7 @@ export type CommandSpec = {
     group: string?,
     --- Palette order, ascending. Commands without an order are listed after ordered commands.
     order: number?,
-    --- The Settings › Shortcuts section. Defaults to `general`.
+    --- The Settings â€º Shortcuts section. Defaults to `general`.
     section: CommandSection?,
     --- The default keybind, such as `"mod+shift+t"`.
     bind: string?,
@@ -5388,7 +5472,7 @@ export type PanelSpec = {
     restore: ((props: PanelProps, data: string?) -> ())?,
 }
 
---- A row in Settings › Plugins, under this plugin.
+--- A row in Settings â€º Plugins, under this plugin.
 export type SettingSpec = {
     --- Its search id.
     id: string,
@@ -5582,6 +5666,8 @@ export type ComposerPillSpec = {
     renderMenu: ((view: View, props: ComposerPillProps) -> UiNode?)?,
     --- Runs on a click when the pill has no menu.
     run: ((props: ComposerPillProps) -> ())?,
+    --- When set, the capsule ends in a small close button that runs this, so the reader can put the pill away for that session. The pill decides what that means and when to come back: `show` keeps answering for it.
+    dismiss: ((props: ComposerPillProps) -> ())?,
 }
 
 --- One complete fenced code block.
@@ -5686,7 +5772,7 @@ export type ThemeVariant = {
     overrides: { [string]: string }?,
 }
 
---- A color theme, listed in Settings › Appearance as `<plugin>:<id>`. Desktop's plugin API calls it `Theme`.
+--- A color theme, listed in Settings â€º Appearance as `<plugin>:<id>`. Desktop's plugin API calls it `Theme`.
 export type ThemeSpec = {
     --- Its id within the plugin.
     id: string,
@@ -5748,11 +5834,11 @@ export type ServerCoverProps = {
 export type ServerSourceSpec = {
     --- Its id within the plugin.
     id: string,
-    --- Its name in Settings › Servers.
+    --- Its name in Settings â€º Servers.
     title: string,
     --- Ascending order among sources.
     order: number?,
-    --- Draws an entry's connection row in Settings › Servers. Window halves only.
+    --- Draws an entry's connection row in Settings â€º Servers. Window halves only.
     row: ((view: View, props: ServerRowProps) -> UiNode?)?,
     --- Draws over a session or draft tab of an entry that is not `ready`, such as a disconnected SSH host's Reconnect panel. The tab stays mounted under it. Window halves only.
     cover: ((view: View, props: ServerCoverProps) -> UiNode?)?,
@@ -5760,7 +5846,7 @@ export type ServerSourceSpec = {
     connect: ((id: string) -> boolean)?,
     --- Runs when the event stream of a `managed` entry drops, so the plugin can reach it again, for example through a new tunnel.
     reconnect: ((id: string) -> ())?,
-    --- Runs before the host forgets an entry that Settings › Servers removes. Raise an error to keep the entry.
+    --- Runs before the host forgets an entry that Settings â€º Servers removes. Raise an error to keep the entry.
     remove: ((id: string) -> ())?,
 }
 
@@ -6040,6 +6126,10 @@ export type LayoutService = {
     OpenSession: (self: LayoutService, sessionId: string, serverKey: string?) -> (),
     --- Splits the routed session's side region into a second pane with the selected tab, or puts the split pane's tabs back into one column.
     ToggleSideSplit: (self: LayoutService) -> (),
+    --- Lets the routed session's open side region take the conversation's room, or gives it back. It lasts until restored or until the region closes, and a launch starts restored.
+    ToggleSideMaximize: (self: LayoutService) -> (),
+    --- The routed session's side region is open and maximized.
+    SideMaximized: (self: LayoutService) -> boolean,
     --- Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button.
     Focus: (self: LayoutService, key: string) -> (),
 }
@@ -6424,7 +6514,7 @@ declare extern type WindowContext with
     function AddCommand(self, spec: CommandSpec): Contribution
     --- Adds a panel: tabs in the session's side region.
     function AddPanel(self, spec: PanelSpec): Contribution
-    --- Adds a row to Settings › Plugins.
+    --- Adds a row to Settings â€º Plugins.
     function AddSetting(self, spec: SettingSpec): Contribution
     --- Adds a settings page, or a section on a host page.
     function AddSettingsPage(self, spec: SettingsPageSpec): Contribution
@@ -6572,6 +6662,8 @@ export type UiLibrary = {
     radio: (props: UiRadioProps) -> UiNode,
     --- The app's own text field.
     field: (props: UiFieldProps) -> UiNode,
+    --- A pannable, zoomable viewport over a world of `contentW` by `contentH` points. Drag pans it; the wheel, a pinch and Ctrl + wheel zoom it about the pointer. Fork-only.
+    canvas: (props: UiCanvasProps, children: { UiNode }?) -> UiNode,
     --- A listbox container (`role="listbox"`) of selectable `ui.option` rows.
     listbox: (props: UiListboxProps?, children: { UiNode }?) -> UiNode,
     --- One selectable option row (`role="option"`) inside a `ui.listbox`.

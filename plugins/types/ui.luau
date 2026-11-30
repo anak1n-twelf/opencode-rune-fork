@@ -36,6 +36,7 @@ export type LoaderProps = UiLoaderProps
 export type ServerIndicatorProps = UiServerIndicatorProps
 export type PillProps = UiPillProps
 export type KeybindProps = UiKeybindProps
+export type CanvasProps = UiCanvasProps
 export type SettingsRowProps = UiSettingsRowProps
 export type SettingsListProps = UiSettingsListProps
 export type FlyoutRowProps = UiFlyoutRowProps

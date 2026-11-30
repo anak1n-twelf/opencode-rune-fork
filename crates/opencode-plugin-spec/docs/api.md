@@ -1,4 +1,4 @@
-# OpenCode plugin API reference (contract 1.15)
+# OpenCode plugin API reference (contract 1.16)
 
 > Generated from crates/opencode-plugin-spec/contract.json by `cargo run -p opencode-plugin-spec -- --write`. Do not edit. For a walkthrough, read [Writing a plugin](writing-a-plugin.md).
 
@@ -6,10 +6,10 @@ Contents: [Versioning](#versioning) · [Modules and globals](#modules-and-global
 
 ## Versioning
 
-Contract versions are `MAJOR.MINOR`. This is contract `1.15`.
+Contract versions are `MAJOR.MINOR`. This is contract `1.16`.
 
 - A plugin names the contract it targets in plugin.toml: `contract = "1.0"`.
-- Minor versions (1.1, 1.2, …) only add: new optional properties on `ui.*` nodes and specs, new semantic tokens (each with a 1.0 fallback token), new services, methods, signals, contribution kinds and enum values. A plugin that targets 1.0 runs unchanged on every 1.x host.
+- Minor versions (1.1, 1.2, â€¦) only add: new optional properties on `ui.*` nodes and specs, new semantic tokens (each with a 1.0 fallback token), new services, methods, signals, contribution kinds and enum values. A plugin that targets 1.0 runs unchanged on every 1.x host.
 - A host runs a plugin whose contract has the same major version. When the plugin targets a newer minor version than the host, the host still loads it and logs one warning in the console.
 - Unknown optional keys in a `ui.*` props table or a spec table log one warning per key in the console and fall back to the default. They never raise an error.
 - A deprecated property, method or token carries `@deprecated` in opencode.d.luau and in the docs, and keeps working for the whole 1.x line. Only contract 2.0 can remove it.
@@ -71,7 +71,7 @@ What a plugin half's setup function receives.
 | `GetService` | `(name) -> <Name>Service` | One of: [`Sessions`](#sessions), [`Models`](#models), [`Server`](#server), [`Servers`](#servers), [`Http`](#http), [`Process`](#process), [`Store`](#store), [`Contracts`](#contracts), [`Console`](#console), [`Toast`](#toast), [`Popover`](#popover), [`Dialog`](#dialog), [`Menu`](#menu), [`Layout`](#layout), [`Links`](#links), [`Commands`](#commands), [`Theme`](#theme), [`App`](#app), [`Appearance`](#appearance), [`System`](#system), [`Notifications`](#notifications), [`Workspace`](#workspace), [`Diff`](#diff), [`Terminal`](#terminal), [`Browser`](#browser), [`Composer`](#composer), [`Office`](#office), [`Updater`](#updater), [`Diagnostics`](#diagnostics), [`Power`](#power), [`Qr`](#qr), [`Images`](#images), [`I18n`](#i18n). |
 | `AddCommand` | `(spec: CommandSpec) -> Contribution` | Adds a command to the palette, its keybind and its slash command. |
 | `AddPanel` | `(spec: PanelSpec) -> Contribution` | Adds a panel: tabs in the session's side region. |
-| `AddSetting` | `(spec: SettingSpec) -> Contribution` | Adds a row to Settings › Plugins. |
+| `AddSetting` | `(spec: SettingSpec) -> Contribution` | Adds a row to Settings â€º Plugins. |
 | `AddSettingsPage` | `(spec: SettingsPageSpec) -> Contribution` | Adds a settings page, or a section on a host page. |
 | `AddMenuItem` | `(spec: MenuItemSpec) -> Contribution` | Adds an item to a host menu. |
 | `AddLinkHandler` | `(spec: LinkHandlerSpec) -> Contribution` | Opens local links it matches. |
@@ -297,6 +297,8 @@ Panels, settings and drafts in this window. Halves: window.
 | `:RegionFocused` | `() -> boolean` | The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region. |
 | `:OpenSession` | `(sessionId: string, serverKey: string?) -> ()` | Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed. Since 1.14. |
 | `:ToggleSideSplit` | `() -> ()` | Splits the routed session's side region into a second pane with the selected tab, or puts the split pane's tabs back into one column. Since 1.15. |
+| `:ToggleSideMaximize` | `() -> ()` | Lets the routed session's open side region take the conversation's room, or gives it back. It lasts until restored or until the region closes, and a launch starts restored. Since 1.16. |
+| `:SideMaximized` | `() -> boolean` | The routed session's side region is open and maximized. Since 1.16. |
 | `:Focus` | `(key: string) -> ()` | Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button. Since 1.7. |
 
 ### Links
@@ -571,6 +573,7 @@ The plugin's own messages in the interface language, and numbers, dates and list
 | `ui.checkbox(props: UiCheckboxProps) -> UiNode` | control | [`UiCheckboxProps`](#uicheckboxprops) | Desktop's compact checkbox with its label. Since 1.7. |
 | `ui.radio(props: UiRadioProps) -> UiNode` | control | [`UiRadioProps`](#uiradioprops) | A radio row. |
 | `ui.field(props: UiFieldProps) -> UiNode` | control | [`UiFieldProps`](#uifieldprops) | The app's own text field. |
+| `ui.canvas(props: UiCanvasProps, children: { UiNode }?) -> UiNode` | layout | [`UiCanvasProps`](#uicanvasprops) | A pannable, zoomable viewport over a world of `contentW` by `contentH` points. Drag pans it; the wheel, a pinch and Ctrl + wheel zoom it about the pointer. Fork-only. Since 1.16. |
 | `ui.listbox(props: UiListboxProps?, children: { UiNode }?) -> UiNode` | layout | [`UiListboxProps`](#uilistboxprops) | A listbox container (`role="listbox"`) of selectable `ui.option` rows. Since 1.12. |
 | `ui.option(props: UiOptionProps?, children: { UiNode }?) -> UiNode` | layout | [`UiOptionProps`](#uioptionprops) | One selectable option row (`role="option"`) inside a `ui.listbox`. Since 1.12. |
 | `ui.select(props: UiSelectProps) -> UiNode` | control | [`UiSelectProps`](#uiselectprops) | Desktop's select dropdown control. Since 1.12. |
@@ -763,7 +766,7 @@ A toast's tone.
 
 ### CommandSection
 
-The section of Settings › Shortcuts that lists a command.
+The section of Settings â€º Shortcuts that lists a command.
 
 | Value | Meaning |
 |---|---|
@@ -791,8 +794,8 @@ A host menu a menu item joins.
 | Value | Meaning |
 |---|---|
 | `"session.panel"` | The + menu before the side panel's tabs, and the New tab view. |
-| `"server.add"` | The Add server menu in Settings › Servers. |
-| `"server.row"` | The menu of each server row in Settings › Servers. `run` receives the row's server key. |
+| `"server.add"` | The Add server menu in Settings â€º Servers. |
+| `"server.row"` | The menu of each server row in Settings â€º Servers. `run` receives the row's server key. |
 
 ### MenubarMenu
 
@@ -831,8 +834,8 @@ A host settings page a settings page can add a section to.
 
 | Value | Meaning |
 |---|---|
-| `"general"` | Settings › General. |
-| `"servers"` | Settings › Servers. |
+| `"general"` | Settings â€º General. |
+| `"servers"` | Settings â€º Servers. |
 
 ### ServerState
 
@@ -1128,7 +1131,7 @@ A pane of the session's side region.
 |---|---|
 | `"side"` | The side pane. The default. |
 | `"bottom"` | The bottom pane, under the conversation and the side pane. |
-| `"dock"` | Where Settings › Terminal places a new terminal: the side or the bottom pane. |
+| `"dock"` | Where Settings â€º Terminal places a new terminal: the side or the bottom pane. |
 
 ### FieldVariant
 
@@ -1822,7 +1825,7 @@ Transparency and material settings for the host shell. Values are percentages fr
 | `composer` | `number` | How much background shows through the composer. |
 | `right` | `number` | How much background shows through side and bottom panels. |
 | `panels` | `number` | How much background shows through menus, dialogs and settings. |
-| `blur` | `number` | Backdrop blur in points, 0 to 40. |
+| `blur` | `number` | Backdrop blur in points, 0 to 100. |
 | `glass` | `boolean` | Whether glass edges and elevation are enabled. |
 
 ### UiCheckboxProps
@@ -1888,8 +1891,8 @@ One item of `ui.segmented`.
 | Field | Type | Description |
 |---|---|---|
 | `id` | `string` | What `onChange` receives. |
-| `icon` | `IconName` | Its icon. |
-| `label` | `string` | Its accessible name and tooltip. |
+| `icon` | `IconName?` | Its icon. Without one (since 1.16) the item shows its label as text and takes an even share of the track, so `w = "full"` on the control spreads text items edge to edge. |
+| `label` | `string` | Its accessible name and tooltip; the visible text of an item without an icon. |
 | `key` | `string?` | Its element's key. Defaults to `id`. |
 
 ### UiListboxProps
@@ -1989,6 +1992,23 @@ Also takes every field of [`UiLayoutProps`](#uilayoutprops).
 |---|---|---|
 | `command` | `string?` | A published command id. The chip shows the user's current binding. |
 | `keys` | `string?` | A literal binding, such as `"mod+shift+t"`, when there is no command. |
+
+### UiCanvasProps
+
+`ui.canvas` props: a pannable, zoomable viewport over a world of fixed size. Drag and wheel move and zoom its camera, which the host keeps per plugin and node key, so a camera move doesn't re-run the plugin's render. Fork-only.
+
+Also takes every field of [`UiLayoutProps`](#uilayoutprops).
+
+| Field | Type | Description |
+|---|---|---|
+| `contentW` | `number` | The world's width in points at zoom 1. |
+| `contentH` | `number` | The world's height in points at zoom 1. |
+| `fitZoom` | `number?` | The zoom that fits the whole world in the viewport. Used by `autofit` and the fit control. Defaults to 1. |
+| `autofit` | `boolean?` | Keeps the camera at `fitZoom` until the reader pans or zooms. |
+| `resetKey` | `string?` | When it changes, the camera snaps back to fit and autofit resumes. |
+| `minZoom` | `number?` | The smallest zoom. Defaults to 0.4. |
+| `maxZoom` | `number?` | The largest zoom. Defaults to 2. |
+| `controls` | `boolean?` | Shows a zoom cluster at the bottom right: out, the zoom percentage, in, fit. |
 
 ### UiSettingsRowProps
 
@@ -3172,7 +3192,7 @@ A command in the palette, with an optional keybind and slash command. Published 
 | `keywords` | `string?` | More words the palette matches, separated by spaces. |
 | `group` | `string?` | The palette category. |
 | `order` | `number?` | Palette order, ascending. Commands without an order are listed after ordered commands. Since 1.5. |
-| `section` | `CommandSection?` | The Settings › Shortcuts section. Defaults to `general`. |
+| `section` | `CommandSection?` | The Settings â€º Shortcuts section. Defaults to `general`. |
 | `bind` | `string?` | The default keybind, such as `"mod+shift+t"`. |
 | `follows` | `string?` | The id of the command whose keybind this one shares, such as `"tab.close"`: Settings > Shortcuts lists that one and leaves this one out, unless the user has bound this one itself (Desktop's `follows`). Since 1.7. |
 | `slash` | `CommandSlash?` | Also offers it as a slash command. |
@@ -3284,7 +3304,7 @@ A panel: tabs in a session's side region. Desktop's plugin API calls it `Panel`.
 
 ### SettingSpec
 
-A row in Settings › Plugins, under this plugin.
+A row in Settings â€º Plugins, under this plugin.
 
 | Field | Type | Description |
 |---|---|---|
@@ -3444,6 +3464,7 @@ A pill in the row above a session's composer. Desktop's plugin API calls it `Com
 | `show` | `(props: ComposerPillProps) -> ComposerPillView?` | What it shows above this session's composer, or nil for nothing. It must not yield. |
 | `renderMenu` | `((view: View, props: ComposerPillProps) -> UiNode?)?` | Content for the popover the pill opens. The host owns the capsule and the popover's frame (its width, a 4 pt inset, placement, focus and dismissal); everything inside, any heading included, is yours. |
 | `run` | `((props: ComposerPillProps) -> ())?` | Runs on a click when the pill has no menu. |
+| `dismiss` | `((props: ComposerPillProps) -> ())?` | When set, the capsule ends in a small close button that runs this, so the reader can put the pill away for that session. The pill decides what that means and when to come back: `show` keeps answering for it. Since 1.16. |
 
 ### CodeBlockProps
 
@@ -3533,7 +3554,7 @@ One color scheme of a theme.
 
 ### ThemeSpec
 
-A color theme, listed in Settings › Appearance as `<plugin>:<id>`. Desktop's plugin API calls it `Theme`.
+A color theme, listed in Settings â€º Appearance as `<plugin>:<id>`. Desktop's plugin API calls it `Theme`.
 
 | Field | Type | Description |
 |---|---|---|
@@ -3592,13 +3613,13 @@ A source of servers, such as SSH hosts or WSL distributions. Add it in the app h
 | Field | Type | Description |
 |---|---|---|
 | `id` | `string` | Its id within the plugin. |
-| `title` | `string` | Its name in Settings › Servers. |
+| `title` | `string` | Its name in Settings â€º Servers. |
 | `order` | `number?` | Ascending order among sources. |
-| `row` | `((view: View, props: ServerRowProps) -> UiNode?)?` | Draws an entry's connection row in Settings › Servers. Window halves only. |
+| `row` | `((view: View, props: ServerRowProps) -> UiNode?)?` | Draws an entry's connection row in Settings â€º Servers. Window halves only. |
 | `cover` | `((view: View, props: ServerCoverProps) -> UiNode?)?` | Draws over a session or draft tab of an entry that is not `ready`, such as a disconnected SSH host's Reconnect panel. The tab stays mounted under it. Window halves only. |
 | `connect` | `((id: string) -> boolean)?` | Starts or signs in to an entry that is not ready, as a coroutine. Home's Authenticate and a signed-out tab's Sign in run it. Return true once it is ready. The host gives up after 120 seconds. |
 | `reconnect` | `((id: string) -> ())?` | Runs when the event stream of a `managed` entry drops, so the plugin can reach it again, for example through a new tunnel. |
-| `remove` | `((id: string) -> ())?` | Runs before the host forgets an entry that Settings › Servers removes. Raise an error to keep the entry. |
+| `remove` | `((id: string) -> ())?` | Runs before the host forgets an entry that Settings â€º Servers removes. Raise an error to keep the entry. |
 
 ### ServerSource
 

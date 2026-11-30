@@ -1,11 +1,11 @@
 {
   "$comment": "The OpenCode plugin contract: the single source of truth for plugin types, the plugin.toml schema, the selene std, the API docs and the host's Rust decoders. Edit this file, then run `cargo run -p opencode-plugin-spec -- --write`. Type strings use Luau syntax; `integer` is a whole number (Luau `number`).",
-  "contract": "1.15",
+  "contract": "1.16",
   "versioning": {
     "format": "MAJOR.MINOR",
     "rules": [
       "A plugin names the contract it targets in plugin.toml: `contract = \"1.0\"`.",
-      "Minor versions (1.1, 1.2, …) only add: new optional properties on `ui.*` nodes and specs, new semantic tokens (each with a 1.0 fallback token), new services, methods, signals, contribution kinds and enum values. A plugin that targets 1.0 runs unchanged on every 1.x host.",
+      "Minor versions (1.1, 1.2, â€¦) only add: new optional properties on `ui.*` nodes and specs, new semantic tokens (each with a 1.0 fallback token), new services, methods, signals, contribution kinds and enum values. A plugin that targets 1.0 runs unchanged on every 1.x host.",
       "A host runs a plugin whose contract has the same major version. When the plugin targets a newer minor version than the host, the host still loads it and logs one warning in the console.",
       "Unknown optional keys in a `ui.*` props table or a spec table log one warning per key in the console and fall back to the default. They never raise an error.",
       "A deprecated property, method or token carries `@deprecated` in opencode.d.luau and in the docs, and keeps working for the whole 1.x line. Only contract 2.0 can remove it.",
@@ -109,7 +109,7 @@
       { "value": "error", "doc": "Something failed." },
       { "value": "loading", "doc": "Something is in progress. Use it with `persistent` and dismiss the toast when the work ends." }
     ] },
-    { "name": "CommandSection", "rust": true, "doc": "The section of Settings › Shortcuts that lists a command.", "values": [
+    { "name": "CommandSection", "rust": true, "doc": "The section of Settings â€º Shortcuts that lists a command.", "values": [
       { "value": "general", "doc": "App-wide commands." },
       { "value": "session", "doc": "Commands on the current session." },
       { "value": "navigation", "doc": "Moving between views and tabs." },
@@ -124,8 +124,8 @@
     ] },
     { "name": "MenuName", "rust": true, "doc": "A host menu a menu item joins.", "values": [
       { "value": "session.panel", "doc": "The + menu before the side panel's tabs, and the New tab view." },
-      { "value": "server.add", "doc": "The Add server menu in Settings › Servers." },
-      { "value": "server.row", "doc": "The menu of each server row in Settings › Servers. `run` receives the row's server key." }
+      { "value": "server.add", "doc": "The Add server menu in Settings â€º Servers." },
+      { "value": "server.row", "doc": "The menu of each server row in Settings â€º Servers. `run` receives the row's server key." }
     ] },
     { "name": "MenubarMenu", "rust": true, "doc": "A submenu of the app menu bar.", "values": [
       { "value": "app", "doc": "The app menu." },
@@ -149,8 +149,8 @@
       { "value": "sidebar.footer", "since": "1.14", "doc": "The foot of the window's sidebar, above the titlebar items it lists, in side tabs and the inbox. Its props carry the routed session's `sessionId` and `directory` when one shows." }
     ] },
     { "name": "HostSettingsPage", "rust": true, "doc": "A host settings page a settings page can add a section to.", "values": [
-      { "value": "general", "doc": "Settings › General." },
-      { "value": "servers", "doc": "Settings › Servers." }
+      { "value": "general", "doc": "Settings â€º General." },
+      { "value": "servers", "doc": "Settings â€º Servers." }
     ] },
     { "name": "ServerState", "rust": true, "doc": "Where a contributed server stands.", "values": [
       { "value": "stopped", "doc": "Not running." },
@@ -311,7 +311,7 @@
     { "name": "PanelPane", "rust": true, "doc": "A pane of the session's side region.", "values": [
       { "value": "side", "doc": "The side pane. The default." },
       { "value": "bottom", "doc": "The bottom pane, under the conversation and the side pane." },
-      { "value": "dock", "doc": "Where Settings › Terminal places a new terminal: the side or the bottom pane." }
+      { "value": "dock", "doc": "Where Settings â€º Terminal places a new terminal: the side or the bottom pane." }
     ] },
     { "name": "FieldVariant", "rust": true, "doc": "A text field's look.", "values": [
       { "value": "default", "doc": "The app's bordered field." },
@@ -704,7 +704,7 @@
       { "name": "composer", "type": "number", "doc": "How much background shows through the composer." },
       { "name": "right", "type": "number", "doc": "How much background shows through side and bottom panels." },
       { "name": "panels", "type": "number", "doc": "How much background shows through menus, dialogs and settings." },
-      { "name": "blur", "type": "number", "doc": "Backdrop blur in points, 0 to 40." },
+      { "name": "blur", "type": "number", "doc": "Backdrop blur in points, 0 to 100." },
       { "name": "glass", "type": "boolean", "doc": "Whether glass edges and elevation are enabled." }
     ] },
     { "name": "UiCheckboxProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.checkbox` props: Desktop's compact checkbox (`Checkbox appearance=\"compact\"`) with its label.", "fields": [
@@ -744,8 +744,8 @@
     ] },
     { "name": "UiSegmentedItem", "kind": "record", "rust": true, "doc": "One item of `ui.segmented`.", "fields": [
       { "name": "id", "type": "string", "doc": "What `onChange` receives." },
-      { "name": "icon", "type": "IconName", "doc": "Its icon." },
-      { "name": "label", "type": "string", "doc": "Its accessible name and tooltip." },
+      { "name": "icon", "type": "IconName?", "doc": "Its icon. Without one (since 1.16) the item shows its label as text and takes an even share of the track, so `w = \"full\"` on the control spreads text items edge to edge." },
+      { "name": "label", "type": "string", "doc": "Its accessible name and tooltip; the visible text of an item without an icon." },
       { "name": "key", "type": "string?", "doc": "Its element's key. Defaults to `id`." }
     ] },
     { "name": "UiListboxProps", "kind": "record", "extends": ["UiFrameProps"], "doc": "`ui.listbox` props: a listbox container (`role=\"listbox\"`) holding `ui.option` rows.", "fields": [] },
@@ -786,6 +786,16 @@
     { "name": "UiKeybindProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.keybind` props: a shortcut chip.", "fields": [
       { "name": "command", "type": "string?", "doc": "A published command id. The chip shows the user's current binding." },
       { "name": "keys", "type": "string?", "doc": "A literal binding, such as `\"mod+shift+t\"`, when there is no command." }
+    ] },
+    { "name": "UiCanvasProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.canvas` props: a pannable, zoomable viewport over a world of fixed size. Drag and wheel move and zoom its camera, which the host keeps per plugin and node key, so a camera move doesn't re-run the plugin's render. Fork-only.", "fields": [
+      { "name": "contentW", "type": "number", "doc": "The world's width in points at zoom 1." },
+      { "name": "contentH", "type": "number", "doc": "The world's height in points at zoom 1." },
+      { "name": "fitZoom", "type": "number?", "doc": "The zoom that fits the whole world in the viewport. Used by `autofit` and the fit control. Defaults to 1." },
+      { "name": "autofit", "type": "boolean?", "doc": "Keeps the camera at `fitZoom` until the reader pans or zooms." },
+      { "name": "resetKey", "type": "string?", "doc": "When it changes, the camera snaps back to fit and autofit resumes." },
+      { "name": "minZoom", "type": "number?", "doc": "The smallest zoom. Defaults to 0.4." },
+      { "name": "maxZoom", "type": "number?", "doc": "The largest zoom. Defaults to 2." },
+      { "name": "controls", "type": "boolean?", "doc": "Shows a zoom cluster at the bottom right: out, the zoom percentage, in, fit." }
     ] },
     { "name": "UiSettingsRowProps", "kind": "record", "extends": ["UiLayoutProps"], "doc": "`ui.settingsRow` props: one settings row, as the app's own.", "fields": [
       { "name": "id", "type": "string", "doc": "The row's search id: settings search scrolls to it." },
@@ -1463,7 +1473,7 @@
       { "name": "keywords", "type": "string?", "doc": "More words the palette matches, separated by spaces." },
       { "name": "group", "type": "string?", "doc": "The palette category." },
       { "name": "order", "type": "integer?", "since": "1.5", "doc": "Palette order, ascending. Commands without an order are listed after ordered commands." },
-      { "name": "section", "type": "CommandSection?", "doc": "The Settings › Shortcuts section. Defaults to `general`." },
+      { "name": "section", "type": "CommandSection?", "doc": "The Settings â€º Shortcuts section. Defaults to `general`." },
       { "name": "bind", "type": "string?", "doc": "The default keybind, such as `\"mod+shift+t\"`." },
       { "name": "follows", "type": "string?", "since": "1.7", "doc": "The id of the command whose keybind this one shares, such as `\"tab.close\"`: Settings > Shortcuts lists that one and leaves this one out, unless the user has bound this one itself (Desktop's `follows`)." },
       { "name": "slash", "type": "CommandSlash?", "doc": "Also offers it as a slash command." },
@@ -1543,7 +1553,7 @@
       { "name": "closedTab", "type": "((props: PanelProps) -> ClosedTab?)?", "doc": "What Recently closed keeps of a tab as it closes, instead of `closed`; nil keeps nothing. Keep it cheap, and don't yield." },
       { "name": "restore", "type": "((props: PanelProps, data: string?) -> ())?", "doc": "Brings a tab back from Recently closed with its `ClosedTab.data`. Without it, the tab's key opens again." }
     ] },
-    { "name": "SettingSpec", "kind": "record", "rust": true, "doc": "A row in Settings › Plugins, under this plugin.", "fields": [
+    { "name": "SettingSpec", "kind": "record", "rust": true, "doc": "A row in Settings â€º Plugins, under this plugin.", "fields": [
       { "name": "id", "type": "string", "doc": "Its search id." },
       { "name": "title", "type": "string", "doc": "The row's title." },
       { "name": "description", "type": "string?", "doc": "A line under the title." },
@@ -1639,7 +1649,8 @@
       { "name": "order", "type": "integer?", "doc": "Ascending order among plugin pills." },
       { "name": "show", "type": "(props: ComposerPillProps) -> ComposerPillView?", "doc": "What it shows above this session's composer, or nil for nothing. It must not yield." },
       { "name": "renderMenu", "type": "((view: View, props: ComposerPillProps) -> UiNode?)?", "doc": "Content for the popover the pill opens. The host owns the capsule and the popover's frame (its width, a 4 pt inset, placement, focus and dismissal); everything inside, any heading included, is yours." },
-      { "name": "run", "type": "((props: ComposerPillProps) -> ())?", "doc": "Runs on a click when the pill has no menu." }
+      { "name": "run", "type": "((props: ComposerPillProps) -> ())?", "doc": "Runs on a click when the pill has no menu." },
+      { "name": "dismiss", "type": "((props: ComposerPillProps) -> ())?", "since": "1.16", "doc": "When set, the capsule ends in a small close button that runs this, so the reader can put the pill away for that session. The pill decides what that means and when to come back: `show` keeps answering for it." }
     ] },
     { "name": "CodeBlockProps", "kind": "record", "doc": "One complete fenced code block.", "fields": [
       { "name": "code", "type": "string", "doc": "The source between the fences." },
@@ -1692,7 +1703,7 @@
       { "name": "seeds", "type": "ThemeSeeds", "doc": "The seed colors." },
       { "name": "overrides", "type": "{ [string]: string }?", "doc": "Exact values for single tokens of the app's theme file format." }
     ] },
-    { "name": "ThemeSpec", "kind": "record", "rust": true, "official": "Theme", "doc": "A color theme, listed in Settings › Appearance as `<plugin>:<id>`.", "fields": [
+    { "name": "ThemeSpec", "kind": "record", "rust": true, "official": "Theme", "doc": "A color theme, listed in Settings â€º Appearance as `<plugin>:<id>`.", "fields": [
       { "name": "id", "type": "string", "doc": "Its id within the plugin." },
       { "name": "name", "type": "string", "doc": "The name the theme list shows." },
       { "name": "light", "type": "ThemeVariant", "doc": "The light scheme." },
@@ -1723,13 +1734,13 @@
     ] },
     { "name": "ServerSourceSpec", "kind": "record", "rust": true, "official": "Server", "doc": "A source of servers, such as SSH hosts or WSL distributions. Add it in the app half to list entries, and in each window half to draw them: the host runs a window half's `row`, `cover`, `connect`, `reconnect` and `remove`, else the app half's.", "fields": [
       { "name": "id", "type": "string", "doc": "Its id within the plugin." },
-      { "name": "title", "type": "string", "doc": "Its name in Settings › Servers." },
+      { "name": "title", "type": "string", "doc": "Its name in Settings â€º Servers." },
       { "name": "order", "type": "integer?", "doc": "Ascending order among sources." },
-      { "name": "row", "type": "((view: View, props: ServerRowProps) -> UiNode?)?", "doc": "Draws an entry's connection row in Settings › Servers. Window halves only." },
+      { "name": "row", "type": "((view: View, props: ServerRowProps) -> UiNode?)?", "doc": "Draws an entry's connection row in Settings â€º Servers. Window halves only." },
       { "name": "cover", "type": "((view: View, props: ServerCoverProps) -> UiNode?)?", "doc": "Draws over a session or draft tab of an entry that is not `ready`, such as a disconnected SSH host's Reconnect panel. The tab stays mounted under it. Window halves only." },
       { "name": "connect", "type": "((id: string) -> boolean)?", "doc": "Starts or signs in to an entry that is not ready, as a coroutine. Home's Authenticate and a signed-out tab's Sign in run it. Return true once it is ready. The host gives up after 120 seconds." },
       { "name": "reconnect", "type": "((id: string) -> ())?", "doc": "Runs when the event stream of a `managed` entry drops, so the plugin can reach it again, for example through a new tunnel." },
-      { "name": "remove", "type": "((id: string) -> ())?", "doc": "Runs before the host forgets an entry that Settings › Servers removes. Raise an error to keep the entry." }
+      { "name": "remove", "type": "((id: string) -> ())?", "doc": "Runs before the host forgets an entry that Settings â€º Servers removes. Raise an error to keep the entry." }
     ] },
     { "name": "ServerSource", "kind": "object", "doc": "A server source a plugin added.", "members": [
       { "name": "SetEntries", "kind": "method", "sig": "(entries: { ServerEntry }, ready: boolean) -> ()", "doc": "Replaces its entries. Once `ready`, the list is complete and the host forgets servers it no longer lists." },
@@ -1789,7 +1800,7 @@
   "contributions": [
     { "kind": "command", "method": "AddCommand", "spec": "CommandSpec", "halves": ["window"], "doc": "Adds a command to the palette, its keybind and its slash command." },
     { "kind": "panel", "method": "AddPanel", "spec": "PanelSpec", "halves": ["window"], "doc": "Adds a panel: tabs in the session's side region." },
-    { "kind": "setting", "method": "AddSetting", "spec": "SettingSpec", "halves": ["window"], "doc": "Adds a row to Settings › Plugins." },
+    { "kind": "setting", "method": "AddSetting", "spec": "SettingSpec", "halves": ["window"], "doc": "Adds a row to Settings â€º Plugins." },
     { "kind": "settingsPage", "method": "AddSettingsPage", "spec": "SettingsPageSpec", "halves": ["window"], "doc": "Adds a settings page, or a section on a host page." },
     { "kind": "menuItem", "method": "AddMenuItem", "spec": "MenuItemSpec", "halves": ["window"], "doc": "Adds an item to a host menu." },
     { "kind": "menubarItem", "method": "AddMenubarItem", "spec": "MenubarItemSpec", "halves": ["app"], "doc": "Adds an item to the app menu bar." },
@@ -1901,6 +1912,8 @@
       { "name": "RegionFocused", "kind": "method", "sig": "() -> boolean", "doc": "The side region has the keyboard: the last focus, click or key was in it, as Desktop's side focus reads (`#review-panel[data-focused]`). Read it when a command runs: Desktop's Open browser shortcut focuses the new tab's address only from inside the region." },
       { "name": "OpenSession", "kind": "method", "sig": "(sessionId: string, serverKey: string?) -> ()", "since": "1.14", "doc": "Opens a session in its own tab and shows it, as picking it in Search sessions does. `serverKey` names a listed server (`local` for the app's own); nil means the window's server. Does nothing while that server is not listed." },
       { "name": "ToggleSideSplit", "kind": "method", "sig": "() -> ()", "since": "1.15", "doc": "Splits the routed session's side region into a second pane with the selected tab, or puts the split pane's tabs back into one column." },
+      { "name": "ToggleSideMaximize", "kind": "method", "sig": "() -> ()", "since": "1.16", "doc": "Lets the routed session's open side region take the conversation's room, or gives it back. It lasts until restored or until the region closes, and a launch starts restored." },
+      { "name": "SideMaximized", "kind": "method", "sig": "() -> boolean", "since": "1.16", "doc": "The routed session's side region is open and maximized." },
       { "name": "Focus", "kind": "method", "sig": "(key: string) -> ()", "since": "1.7", "doc": "Moves the keyboard to the element with `key`, or to its first focusable control, and draws its focus ring: where a shortcut leaves the keyboard. Official's Toggle browser toolbar shortcut leaves it on the Options button." }
     ] },
     { "name": "Links", "halves": ["window"], "doc": "Routes local links to the plugins that handle them.", "members": [
@@ -2075,6 +2088,7 @@
     { "name": "checkbox", "category": "control", "since": "1.7", "sig": "(props: UiCheckboxProps) -> UiNode", "props": "UiCheckboxProps", "doc": "Desktop's compact checkbox with its label." },
     { "name": "radio", "category": "control", "sig": "(props: UiRadioProps) -> UiNode", "props": "UiRadioProps", "doc": "A radio row." },
     { "name": "field", "category": "control", "sig": "(props: UiFieldProps) -> UiNode", "props": "UiFieldProps", "doc": "The app's own text field." },
+    { "name": "canvas", "category": "layout", "since": "1.16", "sig": "(props: UiCanvasProps, children: { UiNode }?) -> UiNode", "props": "UiCanvasProps", "doc": "A pannable, zoomable viewport over a world of `contentW` by `contentH` points. Drag pans it; the wheel, a pinch and Ctrl + wheel zoom it about the pointer. Fork-only." },
     { "name": "listbox", "category": "layout", "since": "1.12", "sig": "(props: UiListboxProps?, children: { UiNode }?) -> UiNode", "props": "UiListboxProps", "doc": "A listbox container (`role=\"listbox\"`) of selectable `ui.option` rows." },
     { "name": "option", "category": "layout", "since": "1.12", "sig": "(props: UiOptionProps?, children: { UiNode }?) -> UiNode", "props": "UiOptionProps", "doc": "One selectable option row (`role=\"option\"`) inside a `ui.listbox`." },
     { "name": "select", "category": "control", "since": "1.12", "sig": "(props: UiSelectProps) -> UiNode", "props": "UiSelectProps", "doc": "Desktop's select dropdown control." },
