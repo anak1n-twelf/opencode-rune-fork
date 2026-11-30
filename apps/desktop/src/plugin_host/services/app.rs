@@ -153,7 +153,6 @@ pub fn build(lua: &Lua, vmx: &Rc<Vmx>, name: &str, t: &Table) -> mlua::Result<()
     method(lua, t, "RandomId", |_, ()| Ok(opencode_plugin_runtime::luau::random_id()))?;
     async_method(lua, vmx, t, "PickFileAsync", "System.PickFileAsync")
 }
-}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn open_confined_path(plugin_id: &str, raw_path: &str) -> bool {
@@ -192,6 +191,7 @@ fn open_confined_path(_plugin_id: &str, _raw_path: &str) -> bool {
 
 pub fn asyncs(host: &Host<'_>, t: &Table, half: &Rc<Half>) -> mlua::Result<()> {
     let half = half.clone();
+    let half_pick = half.clone();
     t.raw_set(
         "System.ClipboardImageAsync",
         host.async_function("System:ClipboardImageAsync", move |_, _, done| {
@@ -202,6 +202,7 @@ pub fn asyncs(host: &Host<'_>, t: &Table, half: &Rc<Half>) -> mlua::Result<()> {
             Ok(())
         })?,
     )?;
+    let half = half_pick;
     t.raw_set(
         "System.PickFileAsync",
         host.async_function("System:PickFileAsync", move |lua, a: MultiValue, done: Completer| {

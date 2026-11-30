@@ -17,13 +17,14 @@ pub fn all() -> Vec<HostNode> {
 fn pages(a: &mut NodeArgs) -> Result<El, String> {
     let id = document(a)?;
     cx::read(Dep::Office(id));
-    let p = crate::plugin_host::ui::palette(*pal(a.dark()));
+    let p = &crate::plugin_host::ui::palette(*pal(a.dark()));
     if let Some(snap) = office::registry::snapshot(id) {
         if let Some(status) = snap.engine_status {
             return Ok(office::status::view::<crate::App>(p, &status));
         }
         if let Some(reason) = snap.render_error {
             return Ok(render_failed(p, &reason));
+        }
     }
     let labels = a.data("labels").unwrap_or(Data::Nil);
     let field = |name: &str| match &labels {
@@ -46,7 +47,7 @@ fn pages(a: &mut NodeArgs) -> Result<El, String> {
 fn sheet(a: &mut NodeArgs) -> Result<El, String> {
     let id = document(a)?;
     cx::read(Dep::Office(id));
-    let p = crate::plugin_host::ui::palette(*pal(a.dark()));
+    let p = &crate::plugin_host::ui::palette(*pal(a.dark()));
     if let Some(snap) = office::registry::snapshot(id) {
         if let Some(status) = snap.engine_status {
             return Ok(office::status::view::<crate::App>(p, &status));

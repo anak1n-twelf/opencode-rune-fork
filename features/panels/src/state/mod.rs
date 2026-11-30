@@ -20,17 +20,13 @@ use crate::tabs::{ClosedSideTab, SessionTabState, SessionTabs, session_pane_tab,
 use crate::{Launch, PanelLauncherDesc, PanelRegistration, PanelTabDesc, SessionPane};
 
 pub use actions::{
-    adopt_child_strip, begin_keeping_keyboard, close_side_tab, dismiss_side_new_tab, leave_new_tab_for_bottom, end_keeping_keyboard, finish_show_pane_tab,
-    hide_side_tab, keeping_keyboard, move_side_tab, open_side_new_tab, open_side_tab, open_side_tab_for_session,
-    promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_side_tab, show_pane_tab, show_side_tab, sync_empty_side,
-    toggle_bottom_region, toggle_side_maximize, toggle_side_region, toggle_side_split,
+    adopt_child_strip, begin_keeping_keyboard, close_side_tab, dismiss_side_new_tab, leave_new_tab_for_bottom, end_keeping_keyboard, finish_show_pane_tab, hide_side_tab, keeping_keyboard, move_side_tab, open_side_new_tab, open_side_tab, open_side_tab_for_session, promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_side_tab, show_pane_tab, show_side_tab, sync_empty_side, toggle_bottom_region, toggle_side_maximize, toggle_side_region, toggle_side_split,
 };
 pub use resolve::resolve_side_region;
 
 /// `PANE_HEIGHT_MIN` (`side-region.tsx`): each pane of a split side region keeps this much.
 pub const SPLIT_MIN_H: f32 = 120.0;
-/// `PANE_WIDTH_MIN`: a column of a side-by-side split keeps this much.
-pub const SPLIT_MIN_W: f32 = 180.0;
+pub const SPLIT_MIN_W: f32 = 180.0; // PANE_WIDTH_MIN
 /// The side pane's share of a split side region until the divider is dragged.
 pub const SPLIT_DEFAULT_RATIO: f32 = 0.5;
 /// `DEFAULT_DOCK_HEIGHT` (`shell/state/layout.tsx`): the bottom pane's height until dragged.
@@ -538,8 +534,7 @@ pub struct SideState {
     pub background_open: BackgroundOpen,
     /// Blocks an extra `⌘W` right after closing the side region's last tab from closing the session.
     pub close_guard: CloseTabGuard,
-    /// The side region takes the chat panel's room (Desktop's `SideControls` maximize). Not stored:
-    /// a launch starts restored, and it only applies while the side region is open.
+    /// The open side region takes the chat panel's room (a launch starts restored).
     pub maximized: bool,
     /// The side region's last tab, still drawn while closing it slides the region shut.
     pub closing: closing::State,
@@ -583,8 +578,7 @@ impl Default for SideState {
             focus: SideFocus::default(),
             active_pane_focus: SessionPane::Side,
             background_open: BackgroundOpen::Idle,
-            close_guard: CloseTabGuard::Disarmed,
-            maximized: false,
+            close_guard: CloseTabGuard::Disarmed, maximized: false,
             closing: Default::default(),
             menu: SideMenu::Closed,
             strips: Rc::default(),
@@ -682,10 +676,7 @@ pub fn side_open(host: &dyn PanelsHost) -> bool {
 }
 
 /// Whether the open side region takes the chat panel's room.
-pub fn side_maximized(host: &dyn PanelsHost) -> bool {
-    host.side().maximized && side_open(host)
-}
-
+pub fn side_maximized(host: &dyn PanelsHost) -> bool { host.side().maximized && side_open(host) }
 /// Whether `session`'s side region is open, respecting `sharedSidePanel` (#64950).
 pub fn session_side_open(host: &dyn PanelsHost, session: &str) -> bool {
     if host.shared_side_panel() {

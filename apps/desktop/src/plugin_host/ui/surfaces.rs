@@ -70,10 +70,7 @@ pub(super) fn render_opt_hashed(app: &App, p: &Pal, i: usize, surface: &str, f: 
     let reads = half.reads.borrow().get(surface).cloned().unwrap_or_default();
     let mut h = std::hash::DefaultHasher::new();
     (half.surface_version(Some(script)), epoch(), p.theme, p.generation, p.dark, reduced_motion, cx::stamp(app, &reads), crate::plugin_host::appearance::stamp(app)).hash(&mut h);
-    match props_hash {
-        Some(ph) => ph.hash(&mut h),
-        None => format!("{props:?}").hash(&mut h),
-    }
+    match props_hash { Some(ph) => ph.hash(&mut h), None => format!("{props:?}").hash(&mut h) }
     let version = h.finish();
     let before = script.metrics().renders;
     let props_for_bench = crate::flag("--luau-bench").then(|| props.clone());
@@ -84,13 +81,9 @@ pub(super) fn render_opt_hashed(app: &App, p: &Pal, i: usize, surface: &str, f: 
     let embed_guard = crate::plugin_host::native::embeds::begin_surface_render();
     let dnd_guard = super::dnd::begin_surface_render(surface);
     let _split_guard = super::split_pane::begin_surface_render();
-    let (built, read) = cx::recording(|| {
-        cx::rendering_as(&id, || {
-            super::tooltip::with_surface(surface, || {
-                cx::enter(app, || super::with_palette(*p, || script.render_fn::<App>(surface, version, p.dark, f, props)))
-            })
-        })
-    });
+    let (built, read) = cx::recording(|| cx::rendering_as(&id, || super::tooltip::with_surface(surface, || {
+        cx::enter(app, || super::with_palette(*p, || script.render_fn::<App>(surface, version, p.dark, f, props)))
+    })));
     let executed = script.metrics().renders > before;
     dnd_guard.finish(app, &id, surface, executed);
     embed_guard.finish(app, id.clone(), surface, executed);
@@ -189,11 +182,8 @@ fn take<S: Clone>(list: &[Contrib<S>], f: &str) -> Vec<(&'static str, S, Option<
     list.iter().map(|c| (c.key, c.spec.clone(), c.f(f).cloned())).collect()
 }
 // ---- Slots, titlebar, composer -----------------------------------------------------------------
-pub use super::slots::{
-    background_slot, draft_composer_after_slots, has_slot, home_main_slots, message_footer_slots,
-    message_footer_version, message_menu_slots, new_tab_slot, sidebar_header_slots,
-    sidebar_section_slots, slot, slot_sized, slot_with, window_overlay_slots,
-};
+pub use super::slots::{background_slot, draft_composer_after_slots, has_slot, home_main_slots, message_footer_slots,
+    message_footer_version, message_menu_slots, new_tab_slot, sidebar_header_slots, sidebar_section_slots, slot, slot_sized, slot_with, window_overlay_slots};
 
 /// What plugins put at the end of a side pane's tab strip (`session.panel.end`), as Desktop's
 /// `SideControls` does. Its props carry the session, directory, pane and the strip's width.

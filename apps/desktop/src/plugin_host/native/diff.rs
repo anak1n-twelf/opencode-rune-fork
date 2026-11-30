@@ -410,6 +410,7 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
                 let owner = cx::rendering();
                 return super::custom_diff::view(app, a, id, owner.as_deref());
             }
+        }
         let base = p(a); let mut pal = crate::plugin_host::appearance::panel_palette(app, &base); pal.bg_base = rune::Color::TRANSPARENT; pal.code_bg = base.bg_base.alpha(0.42);
         let sid = handle_field(a, "diff", "sessionId").ok_or("ui.diffView needs a diff from Diff:Open")?;
         let mode = if a.string("mode") == Some("unified") { DiffMode::Unified } else { DiffMode::Split };
