@@ -171,13 +171,19 @@ pub fn canvas(a: &mut NodeArgs) -> Result<El, String> {
         cam.clone()
     });
 
-    let world = el().size(content[0], content[1]).live_offset(&cam.pan).live_scale(&cam.zoom).children(children);
+    let world = el()
+        .key("canvas-world")
+        .size(content[0], content[1])
+        .live_offset(&cam.pan)
+        .live_scale(&cam.zoom)
+        .children(children);
 
     let layout_cam = cam.clone();
     let mut viewport = el()
+        .key("canvas-viewport")
         .clip_soft(0.0)
         .pointer_buttons([PointerButton::Middle])
-        .on_drawn_layout(move |_: &mut App, r: [f32; 4]| {
+        .on_layout_tx(move |_: &mut App, r: [f32; 4], tx: &mut Tx| {
             let changed = {
                 let mut s = layout_cam.state.borrow_mut();
                 let changed = s.viewport != [r[2], r[3]];
@@ -193,6 +199,7 @@ pub fn canvas(a: &mut NodeArgs) -> Result<El, String> {
                 layout_cam.fit();
             }
             layout_cam.state.borrow_mut().placed = true;
+            tx.live_only();
         })
         .child(world);
 
@@ -253,6 +260,10 @@ fn controls_bar(cam: &Rc<Camera>) -> El {
     let out = button("\u{2212}", |c| c.zoom_centre(1.0 / 1.2));
     let inc = button("+", |c| c.zoom_centre(1.2));
     let fit = button("\u{2922}", |c| c.fit());
-    let label = el().w(48.0).h(CONTROL).child(text("").live_text(&cam.label));
+    let label = el()
+        .w(48.0)
+        .h(CONTROL)
+        .center()
+        .child(text("100%").w_full().align(rune::Align::Center).font(rune::TextStyle::new(12.0, 440.0)).live_text(&cam.label));
     el().pin(None, None, Some(12.0), Some(12.0)).child(row().gap(4.0).child(out).child(label).child(inc).child(fit))
 }
