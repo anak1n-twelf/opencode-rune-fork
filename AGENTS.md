@@ -50,6 +50,18 @@ The official OpenCode desktop app (`https://github.com/anomalyco/opencode`, most
 - **Match it:** when behaviour here differs from it, or a change here would alter what a user sees, read the official source, match it, and cite the file in a comment (e.g. `packages/app/...`).
 - **Don't copy bugs:** keep a difference only where the official behaviour is plainly a bug; use judgement and say so in a comment at the site.
 
+## Own stack only
+
+Everything here is built from the project's own repos and assets: Rune for the engine, `opencode-rune` for the host and UI, the official app for reference, Inter and OpenMono for type, and the official icon set. Never add a third-party UI kit, icon set, font, renderer or widget library; when something is missing, add it to the owning repo and consume it from there.
+
+- **Engine: `anomalyco/rune`.** Rendering, text, images, audio, accessibility and windowing come from `rune` and `rune-*` at the single pinned rev. Do not fork, vendor or wrap a second renderer: land the fix in `anomalyco/rune` first, then bump every pin together (`scripts/arch-check.sh` enforces one rev).
+- **Host and UI: this repo.** Reach for `opencode-ui`, `session-view`, `rune-parts`, `opencode-kit`, `opencode-code-view`, `terminal`, `project-icon` and `opencode-plugin-runtime`, and for the existing native controls, before writing a new widget or adding a dependency. `anomalyco/opencode` (Electron) stays the behavioural reference; match it, don't copy its code in.
+- **Typography: Inter and OpenMono.** UI text is Inter; code and the terminal are OpenMono (Regular, Bold, Italic, plus its Nerd Fonts icons), bundled from `apps/desktop/assets/fonts` and registered in `apps/desktop/src/lib.rs` with the face weights in `shell/appearance`. No other family, no webfont or CDN, no system-font fallback as the design: a new cut is a change to the bundled set (with its `THIRD_PARTY_NOTICES.md` entry) or lands upstream.
+- **Icons: official only.** Draw the theme's set (`rune-theme-opencode`), the `rune::Icon` constants in `opencode-ui` / `session-view` / `rune-parts`, or the names in `opencode-plugin-runtime/src/native_icons.rs` that plugins pass to `ui.icon`. No new SVG, PNG sprite, emoji or hand-redrawn glyph; a genuinely missing icon is added once to the owning crate or set and reused everywhere.
+- **One copy per asset.** Fonts, icons, wallpapers and sounds live in the repo that owns them and are consumed by path or dependency. Don't paste a copy into another crate, plugin or app, and don't patch a vendored copy: change the owning repo and pull the new rev.
+- **Plugins:** `--!strict` Luau on the host contract, official icon names and host typography; no bundled fonts, icons or JS/Solid UI (see `../rune-plugins/AGENTS.md` and `../docs/RUNE-AESTHETICS.md`).
+- **New dependencies:** one that duplicates what Rune, `opencode-ui` or another in-house crate already does is not added. Ask first, and say why in the change.
+
 ## Explicit state machines
 
 No implicit state machines. Any behaviour with modes or phases is an explicit state machine. Examples: lifecycle, connection and reconnect, streaming, send/queue/steer, drag, popovers and menus, focus, dialogs, quit, update, animation, and request/retry.

@@ -335,10 +335,12 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool) -> El {
 }
 
 /// The sidebar's foot (Desktop's `vertical-tabs-footer`): a hairline under the list, then the
-/// plugins' titlebar items at the start and, in project navigation, Settings at the end.
+/// plugins' titlebar items at the start and Settings at the end, in wide side tabs and in the
+/// inbox alike (`vertical-tabs-settings`). The inbox has no project navigation, so ask the layout
+/// too: without it, the inbox's only way into Settings would leave the sidebar for the menu.
 fn foot(s: &App, p: &Pal) -> Option<El> {
     let items = crate::plugin_host::sidebar_items(s, p);
-    let settings = s.project_navigation().then(|| {
+    let settings = (s.project_navigation() || s.tab_layout() == crate::layout_state::TabLayout::Inbox).then(|| {
         let on = s.settings_open();
         let ink = if on { p.text } else { p.faint };
         row()
