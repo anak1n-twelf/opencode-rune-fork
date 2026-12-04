@@ -74,16 +74,64 @@ viewers follow the outer material instead of cutting holes in it.
 highlight (6% in dark, 65% white in light). That is what turns a flat translucent rectangle into a
 pane.
 
+## Backgrounds: a wallpaper or a living pond
+
+The `window.background` slot is one layer behind the shell. Its props carry the window's
+`width` and `height` in points, so a plugin sizes what it paints without reading the window
+itself, and the slot is re-rendered when the window resizes. Because the shell's own fill is
+`TRANSPARENT` while the appearance is active, whatever the slot paints shows through every
+surface, including the 8 pt gutters around the page card.
+
+### A wallpaper
+
+1. `System:PickFileAsync(title, { "png", "jpg", "jpeg", "webp", "gif", "bmp" })` yields and
+   returns `{ path, size, error }`. Cancelling is a nil path, not an error.
+2. The absolute path goes into the plugin's prefs (`Store:Value("prefs", ...)`), so the wallpaper
+   survives a restart without copying the file into the plugin folder.
+3. `Images:LoadLocal(path)` reads it off the UI thread, absolute paths only, ordinary files up to
+   16 MiB. The same path is the same image.
+4. The slot draws a clipped box at the window size with `ui.image{ fit = "cover" }`, plus a
+   `bg-base` box at `dim/100` (30% by default) so text stays readable over a bright photo.
+   Removing the file returns to the pond, as Desktop does.
+
+### The pond
+
+The koi and sharks are not drawn per frame. They are pre-rendered transparent PNG sequences:
+12 frames per koi breed (kohaku, sanke, tancho) and 8 per shark species (classic, hammerhead,
+greathammer, mako, thresher, tiger, zebra, nurse), 100 frames and under a megabyte in total. They
+come from Pond's original `pond.js` and `ascii-sharks.js` engines, and
+`assets/manifest.json` records each cropped frame. The plugin only composes them: one pinned box
+per creature, one rotated image inside it, over a black or white base with a subtle grid at 75%
+opacity for depth.
+
+Each creature's state is seeded once from a deterministic hash of its index, then every frame is a
+pure function of `System:Now()`:
+
+- `x = wrap(startX + now * speed + margin, span) - margin` — constant speed, wrapping around the
+  window with a margin so nothing pops at the edge;
+- `y = baseY + sin(now * frequency + phase) * height * vertical` — the swim path;
+- `heading = direction + sin(now * frequency * 0.63 + phase) * turn` — the body follows the path,
+  fed to `ui.image.rotation` (new in 1.15);
+- `frame = floor(now * fps + frameOffset) % frames` — 10 fps for sharks, 8 for koi.
+
+Because everything derives from the wall clock, the animation is frame-rate independent and keeps
+no per-frame state: a dropped frame simply draws a later position. Depth is simulated with size,
+opacity (`strength * (0.52 + depth * 0.48)`) and vertical amplitude, so far creatures move less
+and read dimmer.
+
+The render is memoized with `view:Memo("pond-background", version, ...)`, where the version is
+`prefs version : tick : width : height : mode : dark`. The 10 Hz tick exists only to bump that
+version for the animated modes, so a static wallpaper costs nothing between resizes. Width and
+height are floored to integers so subpixel churn does not invalidate the memo.
+
 ## Plugin side
 
-- `AddSlot("window.background")` draws the wallpaper (`Images:LoadLocal` for a native image) or
-  the animated ASCII koi/sharks, recomposed at 10 Hz.
+- `AddSlot("window.background")` is only added when the host reports contract 1.15 or newer;
+  older hosts get no background layer instead of a broken one.
 - Settings sliders call `appearance:Apply{...}`; `ctx.Disposing` calls `appearance:Reset()`, so
   a hot reload or unload restores the shipped opaque shell.
-- Contract gating: `has115` reads `ctx.contract`; on older hosts the plugin runs without the
-  service and falls back to its own frame.
-- `System:PickFileAsync` + `Images:LoadLocal` for picking a wallpaper: absolute path, 16 MiB cap,
-  decoded off the UI thread.
+- `System:PickFileAsync` + `Images:LoadLocal` for picking a wallpaper, with the size budget and
+  the decoded-off-thread guarantee above.
 - Popovers set `surface = true`, so the host draws the card and material instead of the plugin
   faking a near-opaque frame.
 - One wordmark slot at a time: `window.draft.wordmark` is a *replacement* (any contribution, even
@@ -92,8 +140,9 @@ pane.
 ## Cost
 
 Backdrop blur is a per-surface blur of what is behind it, and the background layer redraws with
-the window. Static wallpaper + blur <= 18 is the cheap path; the animated modes tick at 10 Hz. On a
-5080 at 240 Hz it is invisible.
+the window. A static wallpaper + blur <= 18 is the cheap path; the animated modes tick at 10 Hz
+and draw a handful of rotated images, which is nothing on a 5080 at 240 Hz. The frames themselves
+are decoded once per path and shared by the image cache.
 
 ## Where the code is
 
@@ -103,4 +152,6 @@ the window. Static wallpaper + blur <= 18 is the cheap path; the animated modes 
   header frost.
 - `crates/opencode-plugin-spec/contract.json` — `AppearanceState`, `Appearance`,
   `AppearanceSection`, `window.background`, `surface`, `System:PickFileAsync`,
-  `Images:LoadLocal`.
+  `Images:LoadLocal`, `UiImageProps.rotation`, `ui.slider`.
+- Pond, the plugin this was built with: `background.luau` (the slot), `creatures.luau` (motion and
+  frames), `prefs.luau` (clamped settings), `init.luau` (appearance wiring and wallpaper picking).
